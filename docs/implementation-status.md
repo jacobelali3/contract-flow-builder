@@ -1,6 +1,6 @@
 # Implementation status
 
-Current phase: verified domain/service foundation; frontend and MCP implementation.
+Current phase: local release acceptance verified. Implementation branch: `feat/contract-workspace`.
 
 All agents use `gpt-6.2-sol`, high reasoning. Three agent slots require staged assignments. Each owner makes small commits restricted to their files. VERIFIED requires supervisor review and executed acceptance checks.
 
@@ -10,11 +10,11 @@ All agents use `gpt-6.2-sol`, high reasoning. Three agent slots require staged a
 | F02 | Deterministic generation, provenance, validation, ownership, impact; V05–09 | contracts | F01 interfaces | VERIFIED |
 | B01 | SQLite snapshots, drafts, receipts, revision conflicts; reload/race tests | backend | F01 | VERIFIED |
 | B02 | Frozen review, human approval, rollback and stale rejection; V10–12,V15 | backend | B01,F02 | VERIFIED |
-| U01 | Component canvas/inspector, attachment editing/export, revision selection; V02–05 | frontend | F01,B01 interfaces | IN_PROGRESS |
-| U02 | Flow editor, mappings, findings, diff, human review; V01,V06–10 | frontend | U01,F02,B02 | IN_PROGRESS |
-| M01 | Disabled-by-default scoped Streamable HTTP tools; SDK transport tests | mcp | Tested B01,B02 | IN_PROGRESS |
-| Q01 | Independent acceptance matrix, browser workflow, transport parity | qa | U02,M01 | IN_PROGRESS |
-| I01 | Build, types, lint, regression tests, documentation and evidence | supervisor | All | IN_PROGRESS |
+| U01 | Component canvas/inspector, attachment editing/export, revision selection; V02–05 | frontend | F01,B01 interfaces | VERIFIED |
+| U02 | Flow editor, mappings, findings, diff, human review; V01,V06–10 | frontend | U01,F02,B02 | VERIFIED |
+| M01 | Disabled-by-default scoped Streamable HTTP tools; SDK transport tests | mcp | Tested B01,B02 | VERIFIED |
+| Q01 | Independent acceptance matrix, browser workflow, transport parity | qa | U02,M01 | VERIFIED |
+| I01 | Build, types, lint, regression tests, documentation and evidence | supervisor | All | VERIFIED |
 
 ## Repository evidence and decisions
 
@@ -29,13 +29,28 @@ All agents use `gpt-6.2-sol`, high reasoning. Three agent slots require staged a
 
 ## Verification
 
-Repository and required design documentation inspected. Initial lint passes. SQLite 3.50.3 opens successfully on Node 24.5.0. All 12 legacy sketch regression checks pass using Playwright and Chromium 134. New domain and integration acceptance checks remain pending.
+The supervisor independently reviewed the implementations and reran the checks. On 2026-12-13, Node 24.5.0 / SQLite 3.50.3 / Next.js 16.5.1:
 
-Commands run: `npm run lint`; `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/home/jacob/.cache/ms-playwright/chromium-1161/chrome-linux/chrome npm run test:e2e -- tests/diagram.spec.ts` (12 passed). Supervisor reran 13 domain/backend tests plus 7 contract tests and 3 additional mapping/transform/removal checks: all passed, covering ownership, atomic edits, idempotency, immutable revisions, transaction rollback, stale reviews, actor scope/revocation and raw export. Typecheck, lint and initial production build pass. A tracing warning is being addressed. The browser API client is in place.
+- `npm run test:unit`: 30 passed.
+- `npm run typecheck`: passed.
+- `npm run lint`: passed.
+- `npm run build`: passed, including all web and MCP routes.
+- Combined browser/HTTP suite: 16 passed (four new acceptance cases and twelve preserved sketch regressions).
+- Strengthened inspector/manual acceptance suite: 4 passed again.
+- Independent live MCP/Next.js/Chromium suite: 1 passed, including exact parity, competing revisions, retained browser edits, credential revocation and continued manual work.
+- `git diff --check`: passed.
+
+The [verification record](verification.md) maps evidence to V01–V15 and links archived screenshots. The live runner is `bash tools/verify-mcp-live.sh`; it uses a temporary source copy, database and credential without printing secrets. No model credentials or external model calls are needed for the manual workflow.
+
+Integration review found and fixed circular producer evidence, unresolved external request requirements, recursive canvas selection, and cross-route error identity in Next.js. Production output has no outstanding build warnings beyond Node's built-in experimental SQLite notice.
 
 ## Blockers and remaining work
 
-No product decision requires input. Dependencies installed; initial lint passes. All tasks above remain unverified until integration checks run. Production hosting, arbitrary code execution and advanced Avro compatibility remain outside the documented first release scope.
+No blocker remains for the documented local acceptance criteria. Known limitations:
+
+- R01 — TODO, frontend, depends on U02: clear the original add-component form after successful conflict replay. The persisted recovered revision is correct; the form retains its submitted text.
+- A separate interactive Codex client session was not exercised. The actual MCP SDK client and HTTP protocol were verified against Next.js.
+- Production hosting, arbitrary code execution and advanced Avro compatibility remain outside the documented first release scope.
 
 ## Coordination update
 
@@ -43,4 +58,4 @@ Deadline: 06:46 UTC on 2026-12-13 (owner allowed 26 minutes at 06:20). Old agent
 
 ## Supported first-release boundaries
 
-OpenAPI comparison supports JSON definitions, basic request/response shapes and local references. YAML and complex schema compositions return explicit unknown findings. Avro definitions preserve exact text and validate through avsc; generated primitive fields are supported, while advanced writer/reader compatibility is explicitly unknown. Browser and live MCP verification are still in progress.
+OpenAPI comparison supports JSON definitions, basic request/response shapes and local references. YAML and complex schema compositions return explicit unknown findings. Avro definitions preserve exact text and validate through avsc; generated primitive fields are supported, while advanced writer/reader compatibility is explicitly unknown. Browser and live MCP verification passed; see the acceptance evidence above.

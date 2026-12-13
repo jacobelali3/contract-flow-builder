@@ -34,6 +34,8 @@ The first running Next.js check at frontend commit `4ca617b` passed both HTTP ca
 
 The ungrounded reciprocal-call test initially showed two required outputs marked eligible without a source. Commit `bcd8631` grounded output analysis in declared values. Both the ungrounded and independently grounded cases now pass.
 
+The supervisor independently reran the combined 16-case suite, the strengthened 4-case suite and the live MCP case. Final checks at `6aa6df7` passed all 30 unit tests, type checking, lint and a production build. The build includes the browser routes, optional MCP endpoint and preserved sketch route.
+
 ## Acceptance evidence
 
 | ID | Check and evidence |

@@ -2,7 +2,7 @@
 
 An engineer edits an execution flow and sees exactly which contracts would change, which callers are affected and which data is missing. The full workflow runs locally without a model. An external client such as Codex can propose the same edits through an optional Model Context Protocol (MCP) endpoint.
 
-**Status** — proposed design for one Next.js repository. See [milestones](goal.md), [implementation plans](plans/README.md) and the [diagram gallery](diagrams/README.md).
+**Status** — implemented local application in one Next.js repository. See [verification evidence](verification.md) for the tested scope and known limits. See [milestones](goal.md), [implementation plans](plans/README.md) and the [diagram gallery](diagrams/README.md).
 
 ![Application boundaries](diagrams/application.png)
 
@@ -23,7 +23,7 @@ The browser and MCP adapters call shared services in-process. No internal HTTP r
 
 Every contract belongs to one component by stable ID. Clicking or keyboard-selecting a component opens its inspector in the current revision, even if it has no connections. Show its contracts and any attached Avro schemas. Support multiple contracts, a standalone schema without a contract, and an explicit empty state. Separate owned definitions from references consumed from other components. Never infer ownership from an edge or name. See the [inspector plan](plans/02-editor.md).
 
-## Proposed execution workflow
+## Execution workflow
 
 ![Shared workflow](diagrams/execution-workflow.png)
 

@@ -8,7 +8,7 @@ These checkboxes track independently verified work. Detailed evidence and remain
 
 Every contract belongs to one component by stable ID. Clicking or keyboard-selecting a component opens its inspector in the current revision, even if it has no connections. Show its contracts and any attached Avro schemas. Support multiple contracts, a standalone schema without a contract, and an explicit empty state. Separate owned definitions from references consumed from other components. Never infer ownership from an edge or name. See the [inspector plan](plans/02-editor.md).
 
-## Proposed execution workflow
+## Execution workflow
 
 | Stage | Owner | Required result |
 | --- | --- | --- |
@@ -22,9 +22,9 @@ Every contract belongs to one component by stable ID. Clicking or keyboard-selec
 ## M1 — Manual vertical slice
 
 - [x] Define shared IDs, schemas and operation batches. Persist a baseline and a draft separately.
-- [ ] Select any component to inspect its versioned contracts and optional Avro definitions, including standalone .avsc files. Verify empty, multiple and schema-only states.
-- [ ] Create two components, expose an operation, connect a caller and map a field using only the UI.
-- [ ] Rebuild a generated draft contract and show a linked diff. Save the draft and reload it without changing the baseline.
+- [x] Select any component to inspect its versioned contracts and optional Avro definitions, including standalone .avsc files. Verify empty, multiple and schema-only states.
+- [x] Create two components, expose an operation, connect a caller and map a field using only the UI.
+- [x] Rebuild a generated draft contract and show a linked diff. Save the draft and reload it without changing the baseline.
 
 ## M2 — Contract integrity
 
@@ -34,17 +34,19 @@ Every contract belongs to one component by stable ID. Clicking or keyboard-selec
 
 ## M3 — Review and publication
 
-- [ ] Compare revisions, correct errors and submit a valid snapshot. Reject without touching the baseline.
-- [ ] Publish atomically. Test stale and duplicate approvals, rollback and reload.
-- [ ] Demonstrate the complete manual workflow without an AI account, server or network call to a model.
+- [x] Compare revisions, correct errors and submit a valid snapshot. Reject without touching the baseline.
+- [x] Publish atomically. Test stale and duplicate approvals, rollback and reload.
+- [x] Demonstrate the complete manual workflow without an AI account, server or network call to a model.
 
 ## M4 — Optional MCP
 
-- [ ] Implement a disabled-by-default endpoint, scoped permissions, tool schemas, local setup and disconnect handling.
-- [ ] Let an external client inspect the model, edit drafts, read diagnostics and submit a revision for human review.
-- [ ] Prove web and MCP parity, prevent approval through tools and preserve manual editing after disconnection.
+- [x] Implement a disabled-by-default endpoint, scoped permissions, tool schemas, local setup and disconnect handling.
+- [x] Let an external client inspect the model, edit drafts, read diagnostics and submit a revision for human review.
+- [x] Prove web and MCP parity, prevent approval through tools and preserve manual editing after disconnection.
 
 ## M5 — Assignment evidence
 
-- [ ] Run the [acceptance matrix](plans/05-verification.md), record reproducible checks and document unsupported cases.
-- [ ] Demonstrate one manual change and the equivalent MCP change against the same starting version. Compare generated contracts and diagnostics.
+- [x] Run the [acceptance matrix](plans/05-verification.md), record reproducible checks and document unsupported cases.
+- [x] Demonstrate one manual change and the equivalent MCP change against the same starting version. Compare generated contracts and diagnostics.
+
+All checked milestones have independently executed evidence in [verification](verification.md). A separate interactive Codex session and the small conflict-replay form cleanup remain documented limitations, not claims of completed verification.
