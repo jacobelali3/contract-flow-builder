@@ -7,6 +7,7 @@ import type { ComponentView, DraftPreview, ProjectSummary, ReviewView, SnapshotV
 test.use({ actionTimeout: 8_000 });
 
 const rawAvro = ' {"type":"record","name":"CatalogEntry","namespace":"examples",\r\n  "fields":[{"name":"description","type":["null","string"],"default":null}]}\r\n';
+const originalContract = ' {"openapi":"3.0.3","info":{"title":"Catalog status","version":"1"},"paths":{}}\n';
 
 const button = (scope: Page | Locator, name: string) => scope.getByRole("button", { name, exact: true });
 const inspector = (page: Page) => page.getByRole("complementary", { name: "Component inspector" });
@@ -33,10 +34,14 @@ function formUnder(scope: Locator, summary: string) {
   return scope.getByText(summary, { exact: true }).locator("..");
 }
 
-async function createContract(panel: Locator, name: string) {
+async function createContract(panel: Locator, name: string, definition?: string) {
   const section = formUnder(panel, "Define contract");
   await section.getByText("Define contract", { exact: true }).click();
   await section.getByLabel("Contract name", { exact: true }).fill(name);
+  if (definition !== undefined) {
+    await section.getByRole("combobox", { name: "Ownership", exact: true }).selectOption("imported");
+    await section.getByRole("textbox", { name: "Contract definition", exact: true }).fill(definition);
+  }
   await button(section, "Add contract").click();
   await expect(panel.getByRole("region", { name: `Definition ${name}`, exact: true })).toBeVisible();
   await section.getByText("Define contract", { exact: true }).click();
@@ -117,7 +122,7 @@ test("manual inspector saves a disconnected owner's multiple definitions and rec
   expect(await readFile(await saved.path())).toEqual(Buffer.from(rawAvro));
 
   await createContract(panel, "Catalog API");
-  await createContract(panel, "Catalog status");
+  await createContract(panel, "Catalog status", originalContract);
   await expect(attach.getByRole("combobox", { name: "Linked contract", exact: true })).toBeVisible();
   await attach.getByRole("combobox", { name: "Linked contract", exact: true }).selectOption({ label: "Catalog API" });
   await attach.getByRole("combobox", { name: "Schema role", exact: true }).selectOption("response");
@@ -140,6 +145,10 @@ test("manual inspector saves a disconnected owner's multiple definitions and rec
   await expect(page.getByRole("combobox", { name: "Revision", exact: true })).toHaveValue(draftId);
   await canvas.getByLabel("Inventory", { exact: true }).press("Enter");
   expect(await canvas.getByLabel("Inventory", { exact: true }).getAttribute("data-id")).toBe(componentId);
+  await panel.getByRole("button", { name: /Catalog status.*imported/ }).click();
+  const imported = panel.getByRole("region", { name: "Definition Catalog status", exact: true });
+  await expect(imported.locator(".cv-owner code")).toHaveText(componentId!);
+  expect(await imported.locator("pre").textContent()).toBe(originalContract);
   await panel.getByRole("button", { name: /CatalogEntry.*Standalone/ }).click();
   await expect(original.locator(".cv-owner code")).toHaveText(componentId!);
   await expect(original.getByText("examples.CatalogEntry", { exact: true })).toBeVisible();
@@ -158,6 +167,21 @@ test("manual inspector saves a disconnected owner's multiple definitions and rec
   await page.getByRole("combobox", { name: "Revision", exact: true }).selectOption(draftId);
   await button(explorer(page), "Inventory").click();
   await expect(panel.getByText("Avro schemas 2", { exact: true })).toBeVisible();
+
+  await button(page, "Create draft").click();
+  await expect(page.getByRole("status")).toHaveText("Draft created.");
+  await createComponent(page, "Inventory");
+  await expect(empty).toBeVisible();
+  const revisions = page.getByRole("combobox", { name: "Revision", exact: true });
+  const otherDraftId = await revisions.inputValue();
+  expect(otherDraftId).not.toBe(draftId);
+  await revisions.selectOption(draftId);
+  await button(explorer(page), "Inventory").click();
+  await expect(panel.getByText("Avro schemas 2", { exact: true })).toBeVisible();
+  await revisions.selectOption(otherDraftId);
+  await button(explorer(page), "Inventory").click();
+  await expect(empty).toBeVisible();
+  await expect(original).toHaveCount(0);
 });
 
 test("manual flow maps declared fields, rebuilds, rejects and publishes with MCP disabled", async ({ page, baseURL }, testInfo) => {
