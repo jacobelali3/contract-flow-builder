@@ -14,7 +14,7 @@ All agents use `gpt-6.2-sol`, high reasoning. Three agent slots require staged a
 | U02 | Flow editor, mappings, findings, diff, human review; V01,V06–10 | frontend | U01,F02,B02 | VERIFIED |
 | M01 | Disabled-by-default scoped Streamable HTTP tools; SDK transport tests | mcp | Tested B01,B02 | VERIFIED |
 | Q01 | Independent acceptance matrix, browser workflow, transport parity | qa | U02,M01 | VERIFIED |
-| CI01 | GitHub Actions runs build, static checks, manual browser tests and live MCP integration | supervisor | I01 | IN_PROGRESS |
+| CI01 | GitHub Actions runs build, static checks, manual browser tests and live MCP integration | supervisor | I01 | VERIFIED |
 | I01 | Build, types, lint, regression tests, documentation and evidence | supervisor | All | VERIFIED |
 
 ## Repository evidence and decisions
@@ -60,3 +60,7 @@ Deadline: 06:46 UTC on 2026-12-13 (owner allowed 26 minutes at 06:20). Old agent
 ## Supported first-release boundaries
 
 OpenAPI comparison supports JSON definitions, basic request/response shapes and local references. YAML and complex schema compositions return explicit unknown findings. Avro definitions preserve exact text and validate through avsc; generated primitive fields are supported, while advanced writer/reader compatibility is explicitly unknown. Browser and live MCP verification passed; see the acceptance evidence above.
+
+## Continuous integration
+
+GitHub Actions run [49078703208](https://github.com/jacobelali3/contract-flow-builder/actions/runs/49078703208) passed all three jobs at `2c6d669`: types, lint, 30 unit tests and production build; 16 manual browser/sketch tests; and one live MCP/browser test. Hosted runners use Ubuntu 24.04 and Node 24, with fresh SQLite databases and temporary MCP credentials. Browser HTML reports and failure artifacts are retained for seven days. Local actionlint, Bash syntax checks, types, lint, unit tests and live MCP verification also passed.
