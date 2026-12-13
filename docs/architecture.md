@@ -6,6 +6,8 @@ An engineer edits an execution flow and sees exactly which contracts would chang
 
 ![Application boundaries](diagrams/application.png)
 
+The [design iterations](design-iterations.md) record how this architecture evolved. Design 3 is the final direction; the earlier LangChain / LangGraph options are historical explorations.
+
 ## Responsibilities
 
 | Boundary | Owns |
