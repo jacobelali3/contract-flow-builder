@@ -65,8 +65,8 @@ export const api = {
     request<ReviewView>(`${projectPath(projectId)}/drafts/${encodeURIComponent(draft.draftId)}/submit`, {
       revision: draft.revision, requestId: requestId(),
     }),
-  review: (projectId: string, reviewId: string) =>
-    request<ReviewView>(`${projectPath(projectId)}/reviews/${encodeURIComponent(reviewId)}`),
+  review: (projectId: string, reviewId: string, signal?: AbortSignal) =>
+    request<ReviewView>(`${projectPath(projectId)}/reviews/${encodeURIComponent(reviewId)}`, undefined, signal),
   decide: (review: ReviewView, action: "approve" | "reject") =>
     request<ReviewView>(`${projectPath(review.projectId)}/reviews/${encodeURIComponent(review.reviewId)}/${action}`, {
       baseVersion: review.baseVersion, revision: review.revision, digest: review.digest, requestId: requestId(),

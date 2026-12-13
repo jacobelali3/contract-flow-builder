@@ -1,5 +1,6 @@
-import DiagramEditor from "./components/diagram-editor";
+import ContractWorkspace from "./components/contracts/workspace";
+import "./contracts.css";
 
 export default function Home() {
-  return <DiagramEditor />;
+  return <ContractWorkspace />;
 }

@@ -16,7 +16,7 @@ export function FieldEditor({ label, fields, onChange, disabled = false }: {
     <legend>{label}</legend>
     {fields.length === 0 && <p>No fields declared.</p>}
     {fields.map((field, index) => <div className="cv-field-row" key={field.id}>
-      <label>Name<input aria-label={`${label} field ${index + 1} name`} value={field.name}
+      <label>Name<input id={`cv-field-${field.id}`} aria-label={`${label} field ${index + 1} name`} value={field.name}
         onChange={(event) => update(field.id, { name: event.target.value })} /></label>
       <label>Type<select aria-label={`${label} field ${index + 1} type`} value={field.type}
         onChange={(event) => update(field.id, { type: event.target.value as FieldType })}>
