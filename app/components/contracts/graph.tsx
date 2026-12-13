@@ -44,12 +44,16 @@ export function Graph({ nodes, edges, selected, onSelect, onEdge, onMove, label 
     }));
   };
 
-  return <div className="cv-graph" role="region" aria-label={label}>
+  return <div className="cv-graph" role="region" aria-label={label} onKeyDown={(event) => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    const node = (event.target as HTMLElement).closest(".react-flow__node");
+    const id = node?.getAttribute("data-id");
+    if (id) { event.preventDefault(); onSelect(id); }
+  }}>
     <ReactFlow<DiagramNode, Edge>
       nodes={displayed} edges={edges} nodeTypes={nodeTypes} defaultEdgeOptions={edgeOptions}
       nodesConnectable={false} nodesDraggable={Boolean(onMove)} edgesFocusable={Boolean(onEdge)}
       onNodesChange={handleChanges} onNodeClick={(_, node) => onSelect(node.id)}
-      onSelectionChange={({ nodes: selection }) => { if (selection[0]) onSelect(selection[0].id); }}
       onEdgeClick={(_, edge) => onEdge?.(edge.id)}
       onNodeDragStop={(_, node) => {
         onMove?.(node.id, node.position);
