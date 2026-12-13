@@ -1,0 +1,43 @@
+openapi: "3.0.3"
+info:
+  title: "Payment Service"
+  version: "1.0.0"
+paths:
+  /payments:
+    post:
+      operationId: "processPayment"
+      summary: "Charge the quoted fare using a payment token."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["bookingId","paymentMethodToken","amountMinor","currency"]
+              properties:
+                bookingId:
+                  type: "string"
+                paymentMethodToken:
+                  type: "string"
+                amountMinor:
+                  type: "integer"
+                  description: "Fare in minor currency units."
+                  minimum: 1
+                currency:
+                  type: "string"
+                  example: "AUD"
+      responses:
+        '201':
+          description: "Payment successful."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["bookingId","paymentId"]
+                properties:
+                  bookingId:
+                    type: "string"
+                  paymentId:
+                    type: "string"
+        '402':
+          description: "Payment declined."

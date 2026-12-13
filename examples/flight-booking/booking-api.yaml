@@ -6,7 +6,7 @@ info:
 paths:
   /bookings:
     post:
-      operationId: booking_api
+      operationId: Book flight
       summary: Book flight
       requestBody:
         required: true

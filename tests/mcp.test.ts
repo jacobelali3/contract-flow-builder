@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
@@ -252,4 +252,34 @@ test("revocation rejects an authenticated write before its request finishes arri
   assert.equal(result.isError, true);
   assert.equal(result.structuredContent.error.code, "FORBIDDEN");
   assert.deepEqual(service.listDrafts(human, projectId), []);
+});
+
+test("MCP and web import identical YAML with atomic extraction, retries and revision checks", async (t) => {
+  const { projectId, connect, browser, service } = fixture(t, "draft");
+  const client = await connect();
+  const tools = await client.listTools();
+  assert.ok(JSON.stringify(tools.tools.find(({ name }) => name === "apply_operations")?.inputSchema).includes("contract.importOpenApi"));
+  const { post } = await browser();
+  const manual = await (await post(["drafts"], { baseVersion: 0, requestId: "manual-import" })).json() as DraftPreview;
+  const { draft } = await call<{ draft: DraftSummary }>(client, "create_revision", { projectId, baseVersion: 0, requestId: "mcp-import" });
+  const source = readFileSync("examples/flight-booking/rewards-service.yaml", "utf8");
+  const batch = { baseVersion: 0, expectedRevision: 0, requestId: "import-source", operations: [
+    { type: "component.create", component: { id: "rewards", name: "Rewards" } },
+    { type: "contract.importOpenApi", id: "rewards-api", componentId: "rewards", ownership: "imported", definition: source },
+  ] };
+  const fromWeb = await (await post(["drafts", manual.draft.draftId, "operations"], batch)).json() as DraftPreview;
+  const args = { projectId, draftId: draft.draftId, ...batch };
+  const fromMcp = await call<DraftPreview>(client, "apply_operations", args);
+  assert.deepEqual(fromMcp.preview, fromWeb.preview);
+  assert.equal(fromMcp.preview.candidate.contracts[0].definition, source);
+  assert.equal(fromMcp.preview.candidate.operations.length, 1);
+  assert.deepEqual(await call<DraftPreview>(client, "apply_operations", args), fromMcp);
+  assert.equal(await errorCode(client, "apply_operations", { ...args, requestId: "stale-import" }), "REVISION_CONFLICT");
+  assert.equal(await errorCode(client, "apply_operations", { ...args, expectedRevision: 1, requestId: "invalid-import", operations: [
+    { type: "component.create", component: { id: "partial", name: "Must roll back" } },
+    { type: "contract.importOpenApi", id: "invalid", componentId: "partial", ownership: "imported", definition: "invalid: [" },
+  ] }), "OPENAPI_IMPORT_INVALID");
+  assert.equal(service.getPreview(human, projectId, draft.draftId).revision, 1);
+  assert.equal(service.getPreview(human, projectId, draft.draftId).preview.candidate.components.length, 1);
+  assert.equal(service.getSnapshot(human, projectId).snapshot.contracts.length, 0);
 });

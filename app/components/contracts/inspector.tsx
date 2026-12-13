@@ -59,13 +59,18 @@ function ContractForm({ owner, contract, apply, busy, select }: {
   const [ownership, setOwnership] = useState<ContractOwnership>(contract?.ownership ?? "generated");
   const [definition, setDefinition] = useState(contract?.definition ?? "");
 
+  const [fileError, setFileError] = useState("");
+  const extract = !contract && format === "openapi" && ownership !== "generated";
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!name.trim() || !version.trim()) return;
+    if ((!extract && (!name.trim() || !version.trim())) || fileError) return;
     const changes = { name: name.trim(), version: version.trim(), ...(ownership === "generated" ? {} : { definition }) };
     const id = contract?.id ?? crypto.randomUUID();
     const ok = await apply(contract ? [{ type: "contract.update", id, changes }]
-      : [{ type: "contract.create", contract: { id, componentId: owner, ...changes, format, ownership, operationIds: [] } }]);
+      : extract ? [{ type: "contract.importOpenApi", id, componentId: owner, definition,
+        ownership: ownership as "imported" | "external", ...(name.trim() ? { name: name.trim() } : {}),
+      }] : [{ type: "contract.create", contract: { id, componentId: owner, ...changes, format, ownership, operationIds: [] } }]);
     if (!ok) return;
     if (!contract) {
       setName("");
@@ -75,9 +80,23 @@ function ContractForm({ owner, contract, apply, busy, select }: {
   }
 
   return <form onSubmit={submit} className="cv-form cv-card">
-    <label>Contract name<input value={name} required maxLength={400} onChange={(event) => setName(event.target.value)} /></label>
+    {!contract && format === "openapi" && <label>OpenAPI file (.yaml, .yml or .json)<input type="file"
+      accept=".yaml,.yml,.json,application/json,application/yaml,text/yaml" disabled={busy}
+      onChange={async (event) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        setFileError("");
+        if (file.size > 1_000_000) { setFileError("Choose an OpenAPI file smaller than 1 MB."); return; }
+        try {
+          const text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(await file.arrayBuffer());
+          setDefinition(text);
+          if (ownership === "generated") setOwnership("imported");
+        } catch { setFileError("Could not read the file as UTF-8 text."); }
+      }} /></label>}
+    {fileError && <p role="alert" className="cv-invalid">{fileError}</p>}
+    <label>Contract name<input value={name} required={!extract} placeholder={extract ? "Use document title" : undefined} maxLength={400} onChange={(event) => setName(event.target.value)} /></label>
     <div className="cv-form-grid">
-      <label>Contract version<input value={version} required maxLength={400} onChange={(event) => setVersion(event.target.value)} /></label>
+      {!extract && <label>Contract version<input value={version} required maxLength={400} onChange={(event) => setVersion(event.target.value)} /></label>}
       {!contract && <label>Format<select value={format} onChange={(event) => setFormat(event.target.value as ContractFormat)}>
         <option value="openapi">OpenAPI</option><option value="avro">Avro</option>
       </select></label>}
@@ -86,8 +105,9 @@ function ContractForm({ owner, contract, apply, busy, select }: {
       </select></label>}
     </div>
     {ownership !== "generated" && <label>Contract definition<textarea value={definition} rows={6} required spellCheck={false}
-      onChange={(event) => setDefinition(event.target.value)} /></label>}
-    <button className="cv-button" disabled={busy || !name.trim() || !version.trim()}>{contract ? "Save contract" : "Add contract"}</button>
+      onChange={(event) => { setDefinition(event.target.value); setFileError(""); }} /></label>}
+    {extract && <p className="cv-muted">Import operations and top-level fields from OpenAPI 3.0/3.1 YAML or JSON. The document supplies the version and default name. Original source is preserved; nested schemas stay in the source. Unsupported boundaries are reported before anything is saved.</p>}
+    <button className="cv-button" disabled={busy || Boolean(fileError) || (extract ? !definition.trim() : !name.trim() || !version.trim())}>{contract ? "Save contract" : "Add contract"}</button>
   </form>;
 }
 

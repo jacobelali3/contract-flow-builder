@@ -35,6 +35,8 @@ export function resolveReference(document: JsonObject, value: unknown): JsonObje
   let schema = object(value);
   const seen = new Set<string>();
   while (schema && typeof schema.$ref === "string") {
+    // Constraint siblings cannot be discarded while following a reference.
+    if (Object.keys(schema).some((key) => !["$ref", "summary", "description"].includes(key) && !key.startsWith("x-"))) return undefined;
     const pointer = schema.$ref;
     if (!pointer.startsWith("#/") || seen.has(pointer)) return undefined;
     seen.add(pointer);
@@ -59,6 +61,7 @@ const primitiveTypes: readonly string[] = ["string", "boolean", "integer", "numb
 function jsonWireField(root: JsonObject, raw: unknown, required: boolean): WireField | undefined {
   const schema = resolveReference(root, raw);
   if (!schema || schema.anyOf || schema.oneOf || schema.allOf || schema.not) return undefined;
+  if (["nullable", "readOnly", "writeOnly"].some((key) => schema[key] !== undefined && typeof schema[key] !== "boolean")) return undefined;
   const types = Array.isArray(schema.type) ? schema.type : [schema.type ?? (schema.properties ? "object" : undefined)];
   const nonNull = types.filter((type) => type !== "null");
   if (nonNull.length !== 1 || !primitiveTypes.includes(nonNull[0])) return undefined;
@@ -72,7 +75,12 @@ function bodyFields(root: JsonObject, wrapper: JsonObject, bodyRequired: boolean
   const schema = resolveReference(root, media?.schema);
   if (!schema || schema.anyOf || schema.oneOf || schema.allOf || schema.not ||
       (schema.type !== "object" && !(schema.type === undefined && schema.properties))) return undefined;
-  return new Map(Object.entries(object(schema.properties) ?? {}).filter(([, field]) => {
+  if ((schema.properties !== undefined && !object(schema.properties)) ||
+      (schema.required !== undefined && (!Array.isArray(schema.required) || schema.required.some((name) => typeof name !== "string"))) ||
+      (schema.additionalProperties !== undefined && schema.additionalProperties !== false)) return undefined;
+  const properties = object(schema.properties) ?? {};
+  if (array(schema.required).some((name) => typeof name !== "string" || !Object.hasOwn(properties, name))) return undefined;
+  return new Map(Object.entries(properties).filter(([, field]) => {
     const resolved = resolveReference(root, field);
     return direction === "request" ? resolved?.readOnly !== true : resolved?.writeOnly !== true;
   }).map(([name, field]) =>
@@ -85,7 +93,18 @@ export function readOpenApiOperation(root: JsonObject, item: JsonObject, supplie
   inputs: WireFields | undefined; responses: (WireFields | undefined)[]; problem?: string;
 } {
   const unknown = (problem: string) => ({ inputs: undefined, responses: [], problem });
+  const supportedKeys = ["tags", "summary", "description", "externalDocs", "operationId", "parameters", "requestBody", "responses", "callbacks", "deprecated", "security", "servers"];
+  const unexpected = Object.keys(supplied).find((key) => !supportedKeys.includes(key) && !key.startsWith("x-"));
+  if (unexpected) return unknown(`Unexpected operation property ${unexpected}. Check the document structure and response indentation.`);
+  const responseMap = object(supplied.responses);
+  if (!responseMap) return unknown("Responses must be an object keyed by HTTP status.");
+  for (const [status, response] of Object.entries(responseMap)) {
+    if (status.startsWith("x-")) continue;
+    if (status !== "default" && !/^[1-5](?:[0-9]{2}|XX)$/.test(status)) return unknown(`Invalid response key ${status}. Check response indentation.`);
+    if (!resolveReference(root, response)) return unknown(`Response ${status} must be an object or a resolvable local reference. Check response indentation.`);
+  }
   const request = resolveReference(root, supplied.requestBody);
+  if (request?.required !== undefined && typeof request.required !== "boolean") return unknown("Request body required must be a boolean.");
   const inputs = supplied.requestBody === undefined ? new Map() as WireFields
     : request && bodyFields(root, request, request.required === true, "request");
   if (!inputs) return unknown("The request body must use a resolvable JSON object schema.");
@@ -97,6 +116,7 @@ export function readOpenApiOperation(root: JsonObject, item: JsonObject, supplie
       if (!param || typeof param.name !== "string" || !["path", "query", "header", "cookie"].includes(String(param.in))) {
         return unknown("A supplied parameter could not be resolved.");
       }
+      if (param.required !== undefined && typeof param.required !== "boolean") return unknown(`Parameter ${param.name}: required must be a boolean.`);
       parameters.set(`${param.in}:${param.name}`, {
         name: param.name, field: jsonWireField(root, param.schema, param.in === "path" || param.required === true),
       });
@@ -158,8 +178,8 @@ export function importOpenApi(input: OpenApiImport): { contract: Contract; opera
           throw new OpenApiImportError(`${location}: path parameter ${name} must be declared, required and non-null.`);
         }
       }
-      const name = typeof supplied.summary === "string" && supplied.summary.trim() ? supplied.summary
-        : typeof supplied.operationId === "string" && supplied.operationId.trim() ? supplied.operationId : location;
+      const name = typeof supplied.operationId === "string" && supplied.operationId.trim() ? supplied.operationId
+        : typeof supplied.summary === "string" && supplied.summary.trim() ? supplied.summary : location;
       const operation = operationSchema.safeParse({ id, componentId: input.componentId, name, method, path, inputs, outputs: responses[0] });
       if (!operation.success) throw new OpenApiImportError(`${location}: ${operation.error.issues[0].message}`);
       operations.push(operation.data);

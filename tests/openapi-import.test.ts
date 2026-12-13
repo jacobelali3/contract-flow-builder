@@ -106,3 +106,20 @@ test("different success response shapes and ambiguous parameter locations are no
   } } }; });
   assert.throws(() => applyOperations(base(), [imported(parameters)]), /more than one request location/);
 });
+
+test("the supplied flight system imports four contracts and rejects the original misindented booking response", () => {
+  for (const [file, operation, inputs, outputs] of [
+    ["booking-service", "createBooking", 3, 4], ["flight-service", "getFlightAvailability", 1, 5],
+    ["payment-service", "processPayment", 4, 2], ["frequent-flyer-service", "awardPoints", 3, 3],
+  ] as const) {
+    const source = readFileSync(`examples/flight-booking-system/${file}.yaml`, "utf8");
+    const snapshot = applyOperations(base(), [imported(source)]);
+    assert.equal(snapshot.operations[0].name, operation);
+    assert.equal(snapshot.operations[0].inputs.length, inputs);
+    assert.equal(snapshot.operations[0].outputs.length, outputs);
+    assert.equal(snapshot.contracts[0].definition, source);
+    assert.equal(rebuild(snapshot).eligible, true);
+  }
+  const original = readFileSync("tests/fixtures/openapi/booking-service-invalid.yaml", "utf8");
+  assert.throws(() => applyOperations(base(), [imported(original)]), /response indentation/);
+});

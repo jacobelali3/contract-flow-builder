@@ -6,7 +6,7 @@ info:
 paths:
   /reservations:
     post:
-      operationId: booking_service
+      operationId: Create reservation
       summary: Create reservation
       requestBody:
         required: true

@@ -6,7 +6,7 @@ info:
 paths:
   /redemptions:
     post:
-      operationId: rewards_service
+      operationId: Apply reward points
       summary: Apply reward points
       requestBody:
         required: true
