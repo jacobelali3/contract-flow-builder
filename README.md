@@ -148,3 +148,26 @@ Pass those arguments to `get_architecture`. A configured server listing alone do
 Large results may return JSON chunks and a `nextCursor`. Repeat the same read with the returned `cursor`, concatenate chunks until `nextCursor` is `null`, then parse the complete JSON. Use an explicit version or revision to keep the read stable. A large mutation response may contain preview counts; retrieve the complete result with `get_preview`.
 
 **Disconnect client** revokes the token persistently, including across server restarts. To reconnect, generate a new token, update both sides and restart them. To disable the endpoint entirely, set `CONTRACT_VISUALISER_MCP_ENABLED=false` and restart the app. Neither action deletes drafts or changes approved architectures.
+
+## Checks
+
+From the repository directory, run:
+
+```sh
+npm run typecheck
+npm run lint
+npm run test:unit
+npx playwright install chromium
+npm run test:e2e
+npm run build
+```
+
+The browser tests start a local development server when port 3000 is free, or reuse an existing server. Run the manual workflow checks with MCP disabled. To use an existing compatible Chromium installation, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to its executable path.
+
+For the live MCP integration check, run:
+
+```sh
+bash tools/verify-mcp-live.sh
+```
+
+This runner requires Bash, rsync and OpenSSL. It creates a temporary database, project and credential, starts an isolated server on port 3017, and exercises MCP alongside the browser workflow.
