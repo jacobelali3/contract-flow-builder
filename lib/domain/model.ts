@@ -226,19 +226,28 @@ export type SemanticDiff = z.infer<typeof semanticDiffSchema>;
 export type ContractSuggestion = z.infer<typeof contractSuggestionSchema>;
 export type Preview = z.infer<typeof previewSchema>;
 
+const consumedDefinition = {
+  component: componentSchema,
+  contract: contractSchema.optional(),
+  schema: avroSchema.optional(),
+  operation: operationSchema.optional(),
+  field: fieldSchema.optional(),
+};
+
 export const componentDetailSchema = z.strictObject({
   component: componentSchema,
   operations: z.array(operationSchema),
   contracts: z.array(contractSchema),
   schemas: z.array(avroSchema),
-  consumed: z.array(z.strictObject({
-    reference: dependencyReferenceSchema,
-    component: componentSchema,
-    contract: contractSchema.optional(),
-    schema: avroSchema.optional(),
-    operation: operationSchema.optional(),
-    field: fieldSchema.optional(),
-  })),
+  consumed: z.array(z.union([
+    z.strictObject({ ...consumedDefinition, reference: dependencyReferenceSchema }),
+    z.strictObject({
+      ...consumedDefinition,
+      contract: contractSchema,
+      operation: operationSchema,
+      call: z.strictObject({ nodeId: idSchema, flowId: idSchema, consumerOperationId: idSchema }),
+    }),
+  ])),
 });
 
 export type ComponentDetail = z.infer<typeof componentDetailSchema>;
@@ -271,6 +280,23 @@ export function getComponentDetail(snapshot: ProjectSnapshot, id: string): Compo
     const ownerId = contract?.componentId ?? schema?.componentId ?? operation?.componentId;
     const owner = snapshot.components.find((item) => item.id === ownerId);
     if (owner && owner.id !== id) consumed.push({ reference, component: owner, contract, schema, operation, field });
+  }
+
+  for (const flow of snapshot.flows) {
+    if (!operationIds.has(flow.operationId)) continue;
+    for (const node of flow.nodes) {
+      if (node.kind !== "call") continue;
+      const provider = snapshot.operations.find((item) => item.id === node.providerOperationId);
+      const owner = snapshot.components.find((item) => item.id === provider?.componentId);
+      if (!provider || !owner || owner.id === id) continue;
+      for (const contract of snapshot.contracts) {
+        if (contract.componentId !== owner.id || !contract.operationIds.includes(provider.id)) continue;
+        consumed.push({
+          component: owner, contract, operation: provider,
+          call: { nodeId: node.id, flowId: flow.id, consumerOperationId: flow.operationId },
+        });
+      }
+    }
   }
 
   return { component, operations, contracts, schemas, consumed };
