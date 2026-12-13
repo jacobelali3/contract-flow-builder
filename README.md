@@ -13,16 +13,26 @@ Changes are saved as drafts, separate from approved architectures. A human revie
 
 ### Start locally
 
-Install **Node.js 24.5 or newer** and npm, then run:
+Install **Git** and **Node.js 24.5 or newer**. Node.js includes npm, which installs the application's dependencies. Open a terminal (PowerShell, Terminal or a WSL shell) and check that they are available:
+
+```sh
+git --version
+node --version
+npm --version
+```
+
+Download the repository, enter its folder, install dependencies and start the app:
 
 ```sh
 git clone https://github.com/jacobelali3/contract-flow-builder.git
 cd contract-flow-builder
-npm ci
+npm install
 npm run dev
 ```
 
-If you already have the repository, run the last two commands from its directory. Open **http://127.0.0.1:3000** and leave the terminal running. No model account, API key or MCP configuration is needed.
+If you already have the repository, open a terminal in its folder and run `npm install`, then `npm run dev`. Wait for the server to report that it is ready, open **http://127.0.0.1:3000** in your browser and leave the terminal running. No model account, API key or MCP configuration is needed.
+
+Press **Ctrl+C** in the terminal to stop the app. To start it again, run `npm run dev` from the repository folder. You only need to repeat `npm install` when dependencies change or you set up a fresh checkout.
 
 For a production build on your local machine, stop the development server and run:
 
@@ -151,9 +161,10 @@ Large results may return JSON chunks and a `nextCursor`. Repeat the same read wi
 
 ## Checks
 
-From the repository directory, run:
+From a terminal in the repository directory, install dependencies if you have not already, then run:
 
 ```sh
+npm install
 npm run typecheck
 npm run lint
 npm run test:unit
@@ -163,11 +174,3 @@ npm run build
 ```
 
 The browser tests start a local development server when port 3000 is free, or reuse an existing server. Run the manual workflow checks with MCP disabled. To use an existing compatible Chromium installation, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to its executable path.
-
-For the live MCP integration check, run:
-
-```sh
-bash tools/verify-mcp-live.sh
-```
-
-This runner requires Bash, rsync and OpenSSL. It creates a temporary database, project and credential, starts an isolated server on port 3017, and exercises MCP alongside the browser workflow.
