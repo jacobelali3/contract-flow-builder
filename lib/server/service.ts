@@ -482,7 +482,7 @@ const services = globalThis as typeof globalThis & { contractVisualiserServices?
 
 export function getProjectService(): ProjectService {
   const configuredPath = process.env.CONTRACT_VISUALISER_DB_PATH;
-  const path = configuredPath === ":memory:" ? configuredPath : resolve(configuredPath || ".contract-visualiser/visualiser.sqlite");
+  const path = configuredPath === ":memory:" ? configuredPath : resolve(/* turbopackIgnore: true */ configuredPath || ".contract-visualiser/visualiser.sqlite");
   const instances = services.contractVisualiserServices ??= new Map();
   let service = instances.get(path);
   if (!service) {
