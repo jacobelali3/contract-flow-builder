@@ -1,0 +1,23 @@
+flowchart TD
+    S1["Enable local MCP and grant project access"]
+    S1 -->|Disabled| RS1["Manual editor remains available"]
+    S2["Read the baseline and component definitions"]
+    S1 --> S2
+    S3["Propose typed draft operations"]
+    S2 --> S3
+    S4["Verify access and current revision"]
+    S3 --> S4
+    S4 -->|Denied| RS4["Refuse the operation"]
+    S5["Rebuild and return findings to the client"]
+    S4 --> S5
+    S5 -->|Errors| RS5["Correct the draft or return to the engineer"]
+    S6["Submit a valid revision for review"]
+    S5 --> S6
+    S7["Inspect the draft and decide in the UI"]
+    S6 --> S7
+    classDef c0 fill:#dbeafe,color:#142d46,stroke:#7890a8
+    class RS1,S4,RS4,S5 c0
+    classDef c1 fill:#ede9fe,color:#142d46,stroke:#7890a8
+    class S2,S3,RS5,S6 c1
+    classDef c2 fill:#fef3c7,color:#142d46,stroke:#7890a8
+    class S1,S7 c2

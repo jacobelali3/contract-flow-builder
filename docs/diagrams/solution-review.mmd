@@ -1,0 +1,21 @@
+flowchart TD
+    S1["Validate the draft and capture its digest"]
+    S1 -->|Invalid| RS1["Keep the draft editable"]
+    S2["Inspect the frozen preview"]
+    S1 --> S2
+    S2 -->|Edit| RS2["Supersede review and repeat step 1"]
+    S3["Decide whether to publish"]
+    S2 --> S3
+    S3 -->|Reject| RS3["Close without a baseline change"]
+    S4["Verify approval, revision and baseline"]
+    S3 --> S4
+    S4 -->|Stale| RS4["Require fresh review"]
+    S5["Commit the exact reviewed snapshot"]
+    S4 --> S5
+    S5 -->|Failure| RS5["Roll back the entire transaction"]
+    S6["Reload the approved component definitions"]
+    S5 --> S6
+    classDef c0 fill:#dbeafe,color:#142d46,stroke:#7890a8
+    class S1,RS1,RS2,RS3,S4,RS4,S5,RS5,S6 c0
+    classDef c2 fill:#fef3c7,color:#142d46,stroke:#7890a8
+    class S2,S3 c2

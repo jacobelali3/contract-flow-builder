@@ -1,0 +1,17 @@
+flowchart TD
+    S1["Resolve provider and consumer IDs"]
+    S2["Trace required fields and mapped sources"]
+    S1 --> S2
+    S2 -->|Unresolved| RS2["Show source gap and prevent submission"]
+    S3["Check each definition by ownership"]
+    S2 --> S3
+    S4["Generated contracts rebuild in the draft"]
+    S3 --> S4
+    S4 -->|Imported| RS4["Suggest a patch and preserve the original"]
+    S5["Compare required and supplied field shapes"]
+    S4 --> S5
+    S5 -->|External| RS5["Report incompatibility without rewriting"]
+    S6["Return field diagnostics and impact paths"]
+    S5 --> S6
+    classDef c0 fill:#dbeafe,color:#142d46,stroke:#7890a8
+    class S1,S2,RS2,S3,S4,RS4,S5,RS5,S6 c0

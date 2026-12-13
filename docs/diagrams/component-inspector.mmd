@@ -1,0 +1,21 @@
+flowchart TD
+    S1["Select a component on the canvas or in the explorer"]
+    S2["Load its ID and the active revision"]
+    S1 --> S2
+    S2 -->|No edges| RS2["Still load all owned definitions"]
+    S3["List contracts and Avro schemas by owner"]
+    S2 --> S3
+    S3 -->|None| RS3["Show draft attachment actions"]
+    S4["Choose a definition when several exist"]
+    S3 --> S4
+    S4 -->|Only one| RS4["Open that definition immediately"]
+    S5["Display typed fields, version and raw content"]
+    S4 --> S5
+    S5 -->|Avro only| RS5["Show schema without a placeholder contract"]
+    S6["Inspect usage or export the original definition"]
+    S5 --> S6
+    S6 -->|Consumed| RS6["Follow the reference to its owner"]
+    classDef c0 fill:#dbeafe,color:#142d46,stroke:#7890a8
+    class S2,RS2,S3,RS3,RS4,S5,RS5,RS6 c0
+    classDef c2 fill:#fef3c7,color:#142d46,stroke:#7890a8
+    class S1,S4,S6 c2

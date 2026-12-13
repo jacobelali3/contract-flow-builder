@@ -1,0 +1,18 @@
+flowchart TD
+    S1["Component inspector and attachment storage"]
+    S2["Manual flow editor and field bindings"]
+    S1 --> S2
+    S3["Contract generation and impact analysis"]
+    S2 --> S3
+    S4["Versioned review and approval"]
+    S3 --> S4
+    S5["Verify standalone use with MCP disabled"]
+    S4 --> S5
+    S6["Add optional MCP access"]
+    S5 --> S6
+    S7["Compare manual and external edits"]
+    S6 --> S7
+    classDef c0 fill:#dbeafe,color:#142d46,stroke:#7890a8
+    class S1,S2,S3,S4,S6 c0
+    classDef c2 fill:#fef3c7,color:#142d46,stroke:#7890a8
+    class S5,S7 c2
