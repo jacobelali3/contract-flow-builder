@@ -23,13 +23,14 @@ All agents use `gpt-6.2-sol`, high reasoning. Three agent slots require staged a
 - Support OpenAPI and Avro only. Contract ownership and explicit provider declarations remain authoritative; generated definitions cannot create unsupported provider capabilities.
 - Domain owner alone controls shared schemas and edit protocol. Layout is separate from semantic flows. Generation returns a shared Preview.
 - Use Node 24 built-in SQLite for local transactional storage, Zod for request validation, avsc for Avro parsing, and the MCP SDK for optional stateless HTTP.
+- TypeScript 6.0.3 is pinned to satisfy the installed Next.js ESLint peer range; the starting TypeScript 7 dependency was incompatible with that range.
 - Local single-user application: loopback server, cookie-backed human sessions and origin checks. Scoped bearer credentials are exclusively for MCP. Human approval publishes the precise frozen review.
 - Existing localStorage diagrams have no authoritative component ownership; preserve them without automatic conversion.
 
 ## Verification
 
-Repository and required design documentation inspected. No new acceptance checks have passed yet.
+Repository and required design documentation inspected. Initial lint passes. SQLite 3.50.3 opens successfully on Node 24.5.0. Domain and integration acceptance checks remain pending.
 
 ## Blockers and remaining work
 
-No product decision requires input. Dependency installation is in progress. All tasks above remain unverified until integration checks run. Production hosting, arbitrary code execution and advanced Avro compatibility remain outside the documented first release scope.
+No product decision requires input. Dependencies installed; initial lint passes. All tasks above remain unverified until integration checks run. Production hosting, arbitrary code execution and advanced Avro compatibility remain outside the documented first release scope.
