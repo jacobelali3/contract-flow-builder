@@ -19,6 +19,25 @@ SQLite data is kept in `.contract-visualiser/` by default, outside source contro
 
 The original browser-local diagram editor is preserved at http://127.0.0.1:3000/sketch. Its existing localStorage data and JSON import/export remain available. Sketch diagrams are not automatically converted into authoritative contracts because they do not record explicit definition ownership.
 
+## Manual workflow
+
+1. Create a project, then create a draft from its approved version.
+2. Add components and select one on the canvas or in the explorer. Its inspector shows owned contracts, linked and standalone Avro schemas, and consumed references.
+3. Define a generated OpenAPI or Avro contract and add an operation. Open the operation flow to edit request and response fields.
+4. Create the execution flow, add a service call, and connect source and target fields with bindings. Control edges and field bindings are shown separately. Named transforms and conditional paths can also be added.
+5. Inspect **Changes** for source gaps, incompatibilities, affected callers and before/after definitions. Edits save to the draft and rebuild automatically; **Rebuild** repeats the check.
+6. Submit a valid draft in **Review**. Reject it to keep the baseline, or use **Approve and publish** to commit the exact frozen revision. Further edits invalidate that review.
+
+Drafts survive reloads. Use the revision selector to inspect approved versions without editing them. On a concurrent edit, the workspace retains local work and requires deliberate reload/reapply. Invalid Avro text can be saved as a draft and corrected before review; downloads preserve its original text.
+
+## Optional MCP
+
+See [MCP setup](docs/mcp-setup.md) for token generation, project-scoped access and Codex configuration. Browser settings distinguish endpoint availability from last-tool activity and can revoke the credential. Tools can edit and submit drafts; approval remains a human browser action.
+
+## Supported checks
+
+OpenAPI generation and comparison cover basic object fields, requests/responses, parameters and local references in JSON. YAML and complex schema compositions return explicit unknown findings. Avro text is validated with an Avro parser and preserved exactly; generated primitive fields are supported. Advanced writer/reader compatibility remains explicitly unknown. These structural checks cannot prove runtime behaviour or business correctness.
+
 ## Checks
 
 ```sh
