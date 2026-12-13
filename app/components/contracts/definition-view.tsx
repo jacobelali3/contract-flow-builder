@@ -6,6 +6,7 @@ function AvroFields({ raw }: { raw: string }) {
   let parsed: { name?: string; namespace?: string; fields?: { name?: string; type?: unknown; default?: unknown }[] };
   try { parsed = JSON.parse(raw); } catch { return <p role="alert">Invalid JSON. Correct the source before review.</p>; }
   if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.fields)) return null;
+  if (parsed.fields.some((field) => !field || typeof field !== "object")) return <p role="alert">Avro fields must be objects.</p>;
   return <div>
     <p>{parsed.namespace ? `${parsed.namespace}.` : ""}{parsed.name}</p>
     <table><thead><tr><th>Field</th><th>Type / union</th><th>Default</th></tr></thead>
