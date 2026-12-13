@@ -136,6 +136,7 @@ function analyzeFlow(
   operation: Operation,
   flow: Flow,
   operations: Map<string, Operation>,
+  provenOutputs: Map<string, Set<string>>,
   diagnostics: Diagnostic[],
 ): OperationAnalysis {
   const outputs = new Set<string>();
@@ -191,6 +192,12 @@ function analyzeFlow(
 
   const outputNodes = nodes.filter((node) => node.kind === "output" && reachable.has(node.id));
   const outputFields = new Map(outputNodes.map((node) => [node.id, new Map<string, Evidence[]>()]));
+  const upstream = new Map<string, Set<string>>();
+  const ancestors = (nodeId: string) => {
+    let result = upstream.get(nodeId);
+    if (!result) upstream.set(nodeId, result = ancestorsOf(nodeId, control, reachable));
+    return result;
+  };
   for (const id of control.order) {
     if (!reachable.has(id)) continue;
     const node = nodeById.get(id)!;
@@ -215,8 +222,6 @@ function analyzeFlow(
       continue;
     }
     const provider = node.kind === "call" ? operations.get(node.providerOperationId) : undefined;
-    const providerEvidence: Evidence[] = provider && provider.id !== operation.id
-      ? [{ componentId: provider.componentId, operationId: provider.id }] : [];
     if (node.kind === "call" && !provider) {
       report("PROVIDER_UNKNOWN", `Provider operation ${node.providerOperationId} is missing.`,
         [at(id)], "Select a provider operation declared in the project.", "unresolved");
@@ -228,10 +233,11 @@ function analyzeFlow(
         [at(id)], "Remove outgoing control edges from this output.");
     }
 
-    const ancestors = ancestorsOf(id, control, reachable);
     const inputEvidence: Evidence[] = [];
     let inputsValid = true;
     for (const field of byId(targets)) {
+      const providerEvidence: Evidence[] = provider
+        ? [{ componentId: provider.componentId, operationId: provider.id, fieldId: field.id }] : [];
       const bindings = bindingsByNode.get(id)?.get(field.id) ?? [];
       const guaranteed = new Set<string>();
       const sources: string[] = [];
@@ -246,7 +252,7 @@ function analyzeFlow(
           report(code, message, uniqueEvidence(trace), hint, severity, severity === "error" || field.required);
           invalid = true;
         };
-        if (!ancestors.has(source.nodeId)) {
+        if (!ancestors(id).has(source.nodeId)) {
           fail("SOURCE_NOT_REACHABLE", `The source of ${field.name} does not execute before this node.`,
             "Bind a field produced on an incoming control path.", "unresolved");
           continue;
@@ -282,7 +288,7 @@ function analyzeFlow(
       }
 
       const overlaps = sources.some((source, index) => sources.slice(0, index).some((other) =>
-        other === source || ancestorsOf(source, control, reachable).has(other) || ancestorsOf(other, control, reachable).has(source)));
+        other === source || ancestors(source).has(other) || ancestors(other).has(source)));
       if (overlaps || (hasFallback && bindings.length > 1 && usable.length)) {
         report("AMBIGUOUS_BINDINGS", `More than one binding can supply ${field.name} on the same control path.`,
           uniqueEvidence([at(id, field.id), ...usable]), "Use mutually exclusive sources or a single binding.");
@@ -294,7 +300,7 @@ function analyzeFlow(
         if (missing && !invalid) {
           const code = !bindings.length ? "SOURCE_MISSING" : guaranteed.size ? "BRANCH_SOURCE_MISSING" : "PRESENCE_NOT_GUARANTEED";
           report(code, `${field.name} needs a guaranteed value${guaranteed.size ? " on every reachable branch" : ""}.`,
-            [at(id, field.id), ...providerEvidence, ...missing.slice(0, -1).map((step) => at(step))],
+            uniqueEvidence([at(id, field.id), ...providerEvidence, ...missing.slice(0, -1).map((step) => at(step)), ...usable]),
             "Bind a required field on each incoming path or declare a typed fallback.", "unresolved");
         }
         if (missing) invalid = true;
@@ -330,6 +336,7 @@ function analyzeFlow(
     }
     if (provider && inputsValid) {
       for (const field of byId(provider.outputs)) {
+        if (provenOutputs.has(provider.id) && !provenOutputs.get(provider.id)?.has(field.id)) continue;
         nodeValues.set(field.id, { field, evidence: uniqueEvidence([
           { ...at(id, field.id), description: `Response from ${provider.name}.` },
           { componentId: provider.componentId, operationId: provider.id, fieldId: field.id },
@@ -359,10 +366,31 @@ function analyzeFlow(
 
 export function analyzeFlows(snapshot: ProjectSnapshot, diagnostics: Diagnostic[]): Map<string, OperationAnalysis> {
   const operations = new Map(snapshot.operations.map((op) => [op.id, op]));
+  const flows = byId(snapshot.flows);
+  const provenOutputs = new Map(flows.map((flow) => [
+    flow.operationId, new Set(operations.get(flow.operationId)?.outputs.map((field) => field.id)),
+  ]));
   const analyses = new Map<string, OperationAnalysis>();
-  for (const flow of byId(snapshot.flows)) {
-    const operation = operations.get(flow.operationId);
-    if (operation) analyses.set(operation.id, analyzeFlow(operation, flow, operations, diagnostics));
+  // Narrow declared producer capabilities until no dependent flow loses any evidence.
+  for (;;) {
+    let changed = false;
+    const passFindings: Diagnostic[] = [];
+    for (const flow of flows) {
+      const operation = operations.get(flow.operationId);
+      if (!operation) continue;
+      const analysis = analyzeFlow(operation, flow, operations, provenOutputs, passFindings);
+      const previous = provenOutputs.get(operation.id)!;
+      const supported = new Set([...analysis.outputs].filter((id) => previous.has(id)));
+      analysis.outputs = supported;
+      analyses.set(operation.id, analysis);
+      if (previous.size !== supported.size) {
+        provenOutputs.set(operation.id, supported);
+        changed = true;
+      }
+    }
+    if (!changed) {
+      diagnostics.push(...passFindings);
+      return analyses;
+    }
   }
-  return analyses;
 }
