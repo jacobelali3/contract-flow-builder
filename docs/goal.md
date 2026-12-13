@@ -2,7 +2,7 @@
 
 **Release criterion** — an engineer can design and review a contract change from a flow edit with MCP switched off. Enabling MCP lets an external agent perform the same draft edits. The engineer keeps final control.
 
-These checkboxes track planned work. See the [implementation sequence](plans/README.md) for ownership, handoffs and verification.
+These checkboxes track independently verified work. Detailed evidence and remaining work are recorded in [implementation status](implementation-status.md). See the [implementation sequence](plans/README.md) for ownership, handoffs and verification.
 
 ## Component inspector
 
@@ -21,7 +21,7 @@ Every contract belongs to one component by stable ID. Clicking or keyboard-selec
 
 ## M1 — Manual vertical slice
 
-- [ ] Define shared IDs, schemas and operation batches. Persist a baseline and a draft separately.
+- [x] Define shared IDs, schemas and operation batches. Persist a baseline and a draft separately.
 - [ ] Select any component to inspect its versioned contracts and optional Avro definitions, including standalone .avsc files. Verify empty, multiple and schema-only states.
 - [ ] Create two components, expose an operation, connect a caller and map a field using only the UI.
 - [ ] Rebuild a generated draft contract and show a linked diff. Save the draft and reload it without changing the baseline.
