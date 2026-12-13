@@ -10,7 +10,7 @@ import type { Apply } from "./workspace";
 
 type Props = {
   snapshot: ProjectSnapshot; operation: Operation; editable: boolean; busy: boolean; apply: Apply;
-  revisionLabel: string; focusNode?: string; focusField?: string;
+  revisionLabel: string; focusNode?: string; focusField?: string; onRemoveOperation: () => void;
 };
 type EditorProps = Pick<Props, "editable" | "busy" | "apply">;
 type PortChoice = { value: string; label: string; port: Port };
@@ -325,7 +325,7 @@ function FlowContent({ flow, operation, snapshot, editable, busy, apply, focusNo
 }
 
 export function FlowEditor(props: Props) {
-  const { snapshot, operation, editable, busy, apply, revisionLabel } = props;
+  const { snapshot, operation, editable, busy, apply, revisionLabel, onRemoveOperation } = props;
   const flow = snapshot.flows.find((item) => item.operationId === operation.id);
 
   function start() {
@@ -349,6 +349,20 @@ export function FlowEditor(props: Props) {
         <p className="cv-muted">No execution flow defined.</p>
         {editable && <button type="button" className="cv-button cv-primary" disabled={busy} onClick={start}><Plus size={15} /> Create execution flow</button>}
       </div>}
+      {editable && <details className="cv-card">
+        <summary>Remove operation or flow</summary>
+        <div className="cv-actions">
+          {flow && <button className="cv-button cv-danger" disabled={busy} type="button" onClick={() => {
+            void apply([
+              { type: "flow.remove", id: flow.id },
+              { type: "operation.update", id: operation.id, changes: { flowId: null } },
+            ]);
+          }}>Remove execution flow</button>}
+          <button className="cv-button cv-danger" disabled={busy} type="button" onClick={async () => {
+            if (await apply([{ type: "operation.remove", id: operation.id }])) onRemoveOperation();
+          }}>Remove operation</button>
+        </div>
+      </details>}
     </div>
   </section>;
 }

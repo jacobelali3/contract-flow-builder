@@ -41,7 +41,12 @@ function RenameComponent({ detail, apply, busy }: Pick<InspectorProps, "detail" 
   }
   return <form className="cv-form cv-inline" onSubmit={submit}>
     <label>Component name<input value={name} required maxLength={400} onChange={(event) => setName(event.target.value)} /></label>
-    <button className="cv-button" disabled={busy || name.trim() === detail.component.name || !name.trim()}>Rename component</button>
+    <div className="cv-actions">
+      <button className="cv-button" disabled={busy || name.trim() === detail.component.name || !name.trim()}>Rename component</button>
+      <button className="cv-button cv-danger" disabled={busy} type="button" onClick={() => {
+        void apply([{ type: "component.remove", id: detail.component.id }]);
+      }}>Remove component</button>
+    </div>
   </form>;
 }
 
@@ -211,10 +216,19 @@ export function ComponentInspector({ detail, snapshot, selector, editable, busy,
         <DefinitionView definition={selectedContract} kind="contract" rawUrl={api.rawUrl(snapshot.projectId, "contracts", selectedContract.id, selector)} />
         {exposedOperations.map((operation) => <div key={operation.id} className="cv-card">
           <h4>{operation.method?.toUpperCase()} {operation.path ?? operation.name}</h4><FieldList operation={operation} />
-          <button className="cv-button" type="button" onClick={() => onOperation(operation.id)}><Workflow size={15} /> Open {operation.name} flow</button>
+          <div className="cv-actions">
+            <button className="cv-button" type="button" onClick={() => onOperation(operation.id)}><Workflow size={15} /> Open {operation.name} flow</button>
+            {editable && <button className="cv-button" type="button" disabled={busy} onClick={() => {
+              void apply([{ type: "contract.update", id: selectedContract.id,
+                changes: { operationIds: selectedContract.operationIds.filter((id) => id !== operation.id) } }]);
+            }}>Unlink operation</button>}
+          </div>
         </div>)}
         {editable && <details><summary>Edit contract</summary>
           <ContractForm key={selectedContract.id} contract={selectedContract} owner={component.id} apply={apply} busy={busy} select={select} />
+          <button className="cv-button cv-danger" type="button" disabled={busy} onClick={() => {
+            void apply([{ type: "contract.remove", id: selectedContract.id }]);
+          }}>Remove contract</button>
         </details>}
         {editable && unexposedOperations.length > 0 && <form className="cv-form cv-inline" onSubmit={(event) => {
           event.preventDefault();
@@ -235,6 +249,9 @@ export function ComponentInspector({ detail, snapshot, selector, editable, busy,
         <DefinitionView definition={shownSchema} kind="schema" rawUrl={api.rawUrl(snapshot.projectId, "schemas", shownSchema.id, selector)} />
         {editable && <details><summary>Edit Avro schema</summary>
           <SchemaForm key={shownSchema.id} owner={component.id} contracts={contracts} schema={shownSchema} apply={apply} busy={busy} select={select} />
+          <button className="cv-button cv-danger" type="button" disabled={busy} onClick={() => {
+            void apply([{ type: "schema.remove", id: shownSchema.id }]);
+          }}>Remove Avro schema</button>
         </details>}
       </>}
       {editable && <div className="cv-inspector-actions">

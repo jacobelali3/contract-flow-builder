@@ -537,7 +537,8 @@ export default function ContractWorkspace() {
               move={editable ? (id, position) => { void workspace.apply([{ type: "layout.set", kind: "component", id, position }]); } : undefined} />
           </section>}
         {view === "flow" && operation && <FlowEditor key={operation.id} snapshot={snapshot} operation={operation} editable={writable}
-          busy={!editable} apply={workspace.apply} revisionLabel={revisionLabel} focusNode={selection.node} focusField={selection.field} />}
+          busy={!editable} apply={workspace.apply} revisionLabel={revisionLabel} focusNode={selection.node} focusField={selection.field}
+          onRemoveOperation={() => chooseComponent(operation.componentId)} />}
         {view === "changes" && draft && <Findings preview={draft.preview} onFollow={follow} revisionLabel={revisionLabel} />}
         {view === "review" && <ReviewPanel draft={draft} review={workspace.review} onFollow={follow}
           canEdit={editable} busy={busy || Boolean(pending)} submit={workspace.submit} decide={workspace.decide} />}

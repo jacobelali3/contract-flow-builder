@@ -359,3 +359,5 @@
   .cv-canvas > .cv-graph { min-height: 235px; }
   .cv-diff-panes { grid-template-columns: 1fr; }
 }
+
+.cv-app .cv-danger { color: var(--cv-red); }
