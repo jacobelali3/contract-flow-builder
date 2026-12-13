@@ -14,6 +14,7 @@ All agents use `gpt-6.2-sol`, high reasoning. Three agent slots require staged a
 | U02 | Flow editor, mappings, findings, diff, human review; V01,V06–10 | frontend | U01,F02,B02 | VERIFIED |
 | M01 | Disabled-by-default scoped Streamable HTTP tools; SDK transport tests | mcp | Tested B01,B02 | VERIFIED |
 | Q01 | Independent acceptance matrix, browser workflow, transport parity | qa | U02,M01 | VERIFIED |
+| CI01 | GitHub Actions runs build, static checks, manual browser tests and live MCP integration | supervisor | I01 | IN_PROGRESS |
 | I01 | Build, types, lint, regression tests, documentation and evidence | supervisor | All | VERIFIED |
 
 ## Repository evidence and decisions

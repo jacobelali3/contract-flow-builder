@@ -161,6 +161,8 @@ Large results may return JSON chunks and a `nextCursor`. Repeat the same read wi
 
 ## Checks
 
+GitHub Actions runs type checking, lint, unit tests, a production build, browser tests with MCP disabled and a separate live MCP integration check on pull requests and pushes to `main`. Browser reports and failure traces are available as workflow artifacts for seven days.
+
 From a terminal in the repository directory, install dependencies if you have not already, then run:
 
 ```sh
