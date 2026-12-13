@@ -3,9 +3,9 @@ import "@xyflow/react/dist/style.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "System Sketch — System architecture editor",
+  title: "Contract Visualiser",
   description:
-    "Visualise services, APIs, databases, Kafka events, and system boundaries on an interactive canvas.",
+    "Design execution flows, inspect generated contracts and review changes.",
 };
 
 export default function RootLayout({

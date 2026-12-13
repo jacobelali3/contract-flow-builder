@@ -88,7 +88,7 @@ test("add and edit nodes, undo, redo, and persist changes", async ({
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/");
+  await page.goto("/sketch");
   await expect(page.locator(".system-node")).toHaveCount(9);
   await page.getByRole("button", { name: "Database", exact: true }).click();
   await page
@@ -119,7 +119,7 @@ test("add and edit nodes, undo, redo, and persist changes", async ({
 test("create, edit, reverse, delete relationships and export", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/sketch");
   await page
     .getByRole("button", { name: "Add relationship", exact: true })
     .click();
@@ -152,7 +152,7 @@ test("create, edit, reverse, delete relationships and export", async ({
 test("boundary membership moves together and deletion detaches members", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/sketch");
   await page
     .locator(".system-node")
     .filter({ hasText: "Create order" })
@@ -172,7 +172,7 @@ test("boundary membership moves together and deletion detaches members", async (
 });
 
 test("import validates files and loads exported diagrams", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/sketch");
   await page.locator("input[type=file]").setInputFiles({
     name: "invalid.json",
     mimeType: "application/json",
@@ -194,7 +194,7 @@ test("import validates files and loads exported diagrams", async ({ page }) => {
 test("node drag updates positions and canvas supports zoom and pan", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/sketch");
   const node = page.locator('[data-id="order"]');
   const before = await node.getAttribute("style");
   await node.locator(".node-name").hover();
@@ -212,7 +212,7 @@ test("mobile controls are accessible without horizontal page overflow", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
+  await page.goto("/sketch");
   await expect(
     page.getByRole("button", { name: "Toggle elements panel" }),
   ).toBeVisible();
@@ -229,7 +229,7 @@ test("mobile controls are accessible without horizontal page overflow", async ({
 });
 
 test("drag handles creates a visible directed connection", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/sketch");
   await expect(page.getByText("Saved locally")).toBeVisible();
   const start = await page
     .locator('[data-id="db"] .react-flow__handle-right')
@@ -253,7 +253,7 @@ test("drag handles creates a visible directed connection", async ({ page }) => {
 test("boundary dragging moves its child and keyboard delete supports undo", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/sketch");
   await expect(page.getByText("Saved locally")).toBeVisible();
   const boundary = page.locator('[data-id="commerce"]');
   const child = page.locator('[data-id="api"] .node-name');
