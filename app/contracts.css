@@ -202,7 +202,6 @@
 .cv-explorer-list button.cv-explorer-operation { padding-left: 25px; color: var(--cv-muted); }
 .cv-explorer > .cv-form { padding: 17px 13px; }
 .cv-explorer > .cv-muted { margin: 12px 13px; }
-.cv-sketch-link { display: block; padding: 14px 13px; font-size: 12px; }
 .cv-canvas { height: 100%; min-height: 470px; display: flex; flex-direction: column; }
 .cv-canvas > .cv-graph { flex: 1; height: auto; min-height: 390px; }
 .cv-graph { height: 100%; position: relative; background: #121b29; }

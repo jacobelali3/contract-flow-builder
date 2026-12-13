@@ -35,7 +35,7 @@ jobs:
       - run: npm run build
 
   browser:
-    name: Manual workflow and sketch tests
+    name: Manual workflow browser tests
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
@@ -48,7 +48,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e -- tests/acceptance.spec.ts tests/diagram.spec.ts
+      - run: npm run test:e2e -- tests/acceptance.spec.ts
         env:
           CONTRACT_VISUALISER_DB_PATH: ${{ runner.temp }}/manual.sqlite
       - name: Upload browser reports

@@ -440,3 +440,123 @@ test("HTTP approval publishes exactly one frozen revision and blocks a stale com
   const after = await json<SnapshotView>(await request.get(`${path}/snapshot`));
   expect(after.snapshot).toEqual(refreshed.preview.candidate);
 });
+
+test("imports three OpenAPI files, maps flight rewards, blocks a broken binding and publishes preserved YAML", async ({ page, request }) => {
+  test.setTimeout(120_000);
+  await createWorkspace(page, `Flight imports ${randomUUID().slice(0, 8)}`);
+  expect((await request.get("/sketch")).status()).toBe(404);
+  const fixtures = [
+    ["Flight Booking API", "booking-api", "Flight Booking API Contract", "Book flight"],
+    ["Booking Service", "booking-service", "Booking Service Contract", "Create reservation"],
+    ["Rewards Service", "rewards-service", "Rewards Contract", "Apply reward points"],
+  ];
+  let rewardsSource = "";
+  for (const [owner, filename, contract, operation] of fixtures) {
+    await createComponent(page, owner);
+    const form = formUnder(inspector(page), "Define contract");
+    await form.getByText("Define contract", { exact: true }).click();
+    const upload = form.getByLabel("OpenAPI file (.yaml, .yml or .json)");
+    if (owner === "Flight Booking API") {
+      await upload.setInputFiles({ name: "broken.yaml", mimeType: "application/yaml", buffer: Buffer.from("openapi: [broken") });
+      await button(form, "Add contract").click();
+      await expect(page.getByRole("alert").filter({ hasText: "Cannot import OpenAPI" })).toBeVisible();
+      await expect(inspector(page).getByText("Contracts 0", { exact: true })).toBeVisible();
+    }
+    const source = (await readFile(`examples/flight-booking/${filename}.yaml`, "utf8")).replaceAll("\n", "\r\n");
+    if (owner === "Rewards Service") rewardsSource = source;
+    await upload.setInputFiles({ name: `${filename}.yaml`, mimeType: "application/yaml", buffer: Buffer.from(source) });
+    await button(form, "Add contract").click();
+    await expect(inspector(page).getByRole("region", { name: `Definition ${contract}`, exact: true })).toBeVisible();
+    await expect(button(inspector(page), `Open ${operation} flow`)).toBeVisible();
+    await expect(inspector(page).getByText("pointsToUse", { exact: false }).first()).toBeVisible();
+  }
+  const flow = page.getByRole("region", { name: "Execution flow editor" });
+  await button(inspector(page), "Open Apply reward points flow").click();
+  await button(flow, "Create execution flow").click();
+  await addBinding(page, "Input · pointsToUse (integer)", "Output · pointsApplied (integer)");
+
+  async function caller(owner: string, operation: string, provider: string, calledOperation: string, fields: string[]) {
+    await button(page, "Architecture").click();
+    await button(explorer(page), owner).click();
+    await button(inspector(page), `Open ${operation} flow`).click();
+    await button(flow, "Create execution flow").click();
+    await flow.getByRole("combobox", { name: "Provider operation", exact: true }).selectOption({ label: `${provider} · ${calledOperation}` });
+    await button(flow, "Add service call").click();
+    for (const field of fields) {
+      const type = field === "pointsToUse" ? "integer" : "string";
+      await addBinding(page, `Input · ${field} (${type})`, `${calledOperation} · ${field} (${type})`);
+    }
+    await addBinding(page, `${calledOperation} · pointsApplied (integer)`, "Output · pointsApplied (integer)");
+    await addBinding(page, owner === "Booking Service" ? "Input · flightId (string)" : `${calledOperation} · flightId (string)`, "Output · flightId (string)");
+  }
+  await caller("Booking Service", "Create reservation", "Rewards Service", "Apply reward points", ["memberId", "pointsToUse"]);
+  await caller("Flight Booking API", "Book flight", "Booking Service", "Create reservation", ["flightId", "memberId", "pointsToUse"]);
+  const resultBinding = flow.locator(".cv-binding").filter({ has: page.getByRole("paragraph").filter({ hasText: "Output · pointsApplied" }) });
+  await button(resultBinding, "Remove binding").click();
+  await button(page, "Review").click();
+  await expect(button(page, "Submit for review")).toBeDisabled();
+  await expect(page.getByRole("region", { name: "Diagnostics" })).toContainText("SOURCE_MISSING");
+  await button(page, "Architecture").click();
+  await button(explorer(page), "Flight Booking API").click();
+  await button(inspector(page), "Open Book flight flow").click();
+  await addBinding(page, "Create reservation · pointsApplied (integer)", "Output · pointsApplied (integer)");
+  await button(page, "Review").click();
+  await button(page, "Submit for review").click();
+  await button(page, "Approve and publish").click();
+  await expect(page.getByText("Published approved version 1.", { exact: true })).toBeVisible();
+  await page.reload();
+  await button(explorer(page), "Rewards Service").click();
+  const definition = inspector(page).getByRole("region", { name: "Definition Rewards Contract", exact: true });
+  const href = await definition.getByRole("link", { name: "Download original definition" }).getAttribute("href");
+  const download = await page.request.get(href!);
+  expect(download.headers()["content-disposition"]).toContain(".yaml");
+  expect(await download.text()).toBe(rewardsSource);
+});
+
+test("the supplied four-service flight system imports and reports the missing booking ID producer", async ({ page }) => {
+  test.setTimeout(120_000);
+  await createWorkspace(page, `Supplied flight system ${randomUUID().slice(0, 8)}`);
+  for (const [file, owner, operation] of [
+    ["booking-service", "Booking Service", "createBooking"], ["flight-service", "Flight Service", "getFlightAvailability"],
+    ["payment-service", "Payment Service", "processPayment"], ["frequent-flyer-service", "Frequent Flyer Service", "awardPoints"],
+  ]) {
+    await createComponent(page, owner);
+    const form = formUnder(inspector(page), "Define contract");
+    await form.getByText("Define contract", { exact: true }).click();
+    await form.getByLabel("OpenAPI file (.yaml, .yml or .json)").setInputFiles(`examples/flight-booking-system/${file}.yaml`);
+    await button(form, "Add contract").click();
+    await expect(button(inspector(page), `Open ${operation} flow`)).toBeVisible();
+  }
+  await button(explorer(page), "Booking Service").click();
+  await button(inspector(page), "Open createBooking flow").click();
+  const flow = page.getByRole("region", { name: "Execution flow editor" });
+  await button(flow, "Create execution flow").click();
+  for (const provider of ["Flight Service · getFlightAvailability", "Payment Service · processPayment", "Frequent Flyer Service · awardPoints"]) {
+    await flow.getByRole("combobox", { name: "Provider operation", exact: true }).selectOption({ label: provider });
+    await button(flow, "Add service call").click();
+  }
+  for (const [source, target] of [
+    ["Input · flightId (string)", "getFlightAvailability · flightId (string)"],
+    ["getFlightAvailability · amountMinor (integer)", "processPayment · amountMinor (integer)"],
+    ["getFlightAvailability · currency (string)", "processPayment · currency (string)"],
+    ["Input · paymentMethodToken (string)", "processPayment · paymentMethodToken (string)"],
+    ["Input · customerId (string)", "awardPoints · customerId (string)"],
+    ["getFlightAvailability · distanceMiles (integer)", "awardPoints · distanceMiles (integer)"],
+    ["Input · flightId (string)", "Output · flightId (string)"],
+    ["processPayment · paymentId (string)", "Output · paymentId (string)"],
+    ["awardPoints · pointsAwarded (integer)", "Output · pointsAwarded (integer)"],
+  ]) await addBinding(page, source, target);
+  await button(page, "Review").click();
+  await expect(button(page, "Submit for review")).toBeDisabled();
+  const diagnostics = page.getByRole("region", { name: "Diagnostics" });
+  await expect(diagnostics).toContainText("bookingId");
+  await expect(diagnostics).toContainText("SOURCE_MISSING");
+  const projectId = await page.getByRole("combobox", { name: "Project", exact: true }).inputValue();
+  const draftId = await page.getByRole("combobox", { name: "Revision", exact: true }).inputValue();
+  const preview = await json<DraftPreview>(await page.request.get(`/api/projects/${projectId}/drafts/${draftId}/preview`));
+  expect(preview.preview.candidate.contracts).toHaveLength(4);
+  expect(preview.preview.candidate.flows[0].nodes.filter(({ kind }) => kind === "call")).toHaveLength(3);
+  expect(preview.preview.eligible).toBe(false);
+  const baseline = await json<SnapshotView>(await page.request.get(`/api/projects/${projectId}/snapshot`));
+  expect(baseline.currentVersion).toBe(0);
+});

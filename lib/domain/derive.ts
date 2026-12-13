@@ -1,11 +1,12 @@
 import { computeDiff, computeImpact } from "./impact";
+import { parseOpenApi, readOpenApiOperation, resolveReference, type WireFields } from "./openapi";
 import type {
   Contract, Diagnostic, Evidence, Field, Operation, Preview, ProjectSnapshot,
 } from "./model";
 import { canonicalStringify } from "./model";
 import { analyzeFlows, byId, fieldAccepts, parseAvro } from "./validate";
 
-export const GENERATION_RULES_VERSION = 1;
+export const GENERATION_RULES_VERSION = 2;
 
 type JsonObject = Record<string, unknown>;
 type Boundary = { operation: Operation; inputs: Field[]; outputs: Field[] };
@@ -133,51 +134,6 @@ function generateAvro(contract: Contract, boundaries: Boundary[], diagnostics: D
   }));
 }
 
-function resolveReference(document: JsonObject, value: unknown): JsonObject | undefined {
-  let schema = object(value);
-  const seen = new Set<string>();
-  while (schema && typeof schema.$ref === "string") {
-    const pointer = schema.$ref;
-    if (!pointer.startsWith("#/") || seen.has(pointer)) return undefined;
-    seen.add(pointer);
-    let target: unknown = document;
-    try {
-      for (const key of decodeURIComponent(pointer.slice(2)).split("/")) {
-        target = own(object(target), key.replaceAll("~1", "/").replaceAll("~0", "~"));
-      }
-    } catch {
-      return undefined;
-    }
-    schema = object(target);
-  }
-  return schema;
-}
-
-type WireField = { type: Field["type"]; required: boolean; nullable: boolean };
-type WireFields = Map<string, WireField | undefined>;
-
-const primitiveTypes: readonly string[] = ["string", "boolean", "integer", "number", "object", "array"];
-
-function jsonWireField(root: JsonObject, raw: unknown, required: boolean): WireField | undefined {
-  const schema = resolveReference(root, raw);
-  if (!schema || schema.anyOf || schema.oneOf || schema.allOf || schema.not) return undefined;
-  const types = Array.isArray(schema.type) ? schema.type : [schema.type ?? (schema.properties ? "object" : undefined)];
-  const nonNull = types.filter((type) => type !== "null");
-  if (nonNull.length !== 1 || !primitiveTypes.includes(nonNull[0])) return undefined;
-  return { type: nonNull[0], required, nullable: schema.nullable === true || types.includes("null") };
-}
-
-function bodyFields(root: JsonObject, wrapper: JsonObject, bodyRequired: boolean): WireFields | undefined {
-  if (wrapper.content === undefined) return new Map();
-  const content = object(wrapper.content);
-  const media = object(own(content, "application/json") ?? Object.entries(content ?? {}).find(([key]) => key.endsWith("+json"))?.[1]);
-  const schema = resolveReference(root, media?.schema);
-  if (!schema || schema.anyOf || schema.oneOf || schema.allOf || schema.not ||
-      (schema.type !== "object" && !(schema.type === undefined && schema.properties))) return undefined;
-  return new Map(Object.entries(object(schema.properties) ?? {}).map(([name, field]) =>
-    [name, jsonWireField(root, field, bodyRequired && array(schema.required).includes(name))]));
-}
-
 function checkWireFields(fields: Field[], wire: WireFields | undefined, direction: "request" | "response"): DefinitionCheck {
   if (!wire) return { state: "unknown", reason: `The ${direction} uses a schema shape this checker cannot resolve.` };
   if (direction === "request" && [...wire.values()].some((field) => field === undefined)) {
@@ -232,35 +188,12 @@ function checkOpenApi(raw: unknown, boundaries: Boundary[]): DefinitionCheck {
     }
     const evidence = { operationId: operation.id };
     if (!supplied) return { state: "mismatch", reason: `No supplied endpoint matches ${operation.name}.`, evidence };
-    const request = resolveReference(root, supplied.requestBody);
-    const requestFields = supplied.requestBody === undefined
-      ? new Map() as WireFields
-      : request && bodyFields(root, request, request.required === true);
-    if (requestFields) {
-      const parameters = new Map<string, { name: string; field: WireField | undefined }>();
-      for (const rawParam of [...array(item?.parameters), ...array(supplied.parameters)]) {
-        const param = resolveReference(root, rawParam);
-        if (!param || typeof param.name !== "string" || typeof param.in !== "string") {
-          return { state: "unknown", reason: "A supplied parameter could not be resolved.", evidence };
-        }
-        parameters.set(`${param.in}:${param.name}`, {
-          name: param.name, field: jsonWireField(root, param.schema, param.in === "path" || param.required === true),
-        });
-      }
-      for (const { name, field } of parameters.values()) {
-        if (requestFields.has(name)) {
-          return { state: "unknown", reason: `There is more than one request location for ${name}.`, evidence };
-        }
-        requestFields.set(name, field);
-      }
-    }
+    const { inputs: requestFields, responses, problem } = readOpenApiOperation(root, item!, supplied);
+    if (problem) return { state: "unknown", reason: problem, evidence };
     const requestCheck = checkWireFields(inputs, requestFields, "request");
     if (requestCheck.state !== "match") return { ...requestCheck, evidence: { ...evidence, ...requestCheck.evidence } };
-    const successful = Object.entries(object(supplied.responses) ?? {}).filter(([status]) => /^2(?:[0-9]{2}|XX)$/.test(status));
-    if (!successful.length) return { state: "unknown", reason: "A successful response is unspecified.", evidence };
-    for (const [, rawResponse] of successful) {
-      const response = resolveReference(root, rawResponse);
-      const checked = checkWireFields(outputs, response && bodyFields(root, response, true), "response");
+    for (const responseFields of responses) {
+      const checked = checkWireFields(outputs, responseFields, "response");
       if (checked.state !== "match") return { ...checked, evidence: { ...evidence, ...checked.evidence } };
     }
   }
@@ -327,9 +260,9 @@ function definitionCheck(
   if (contract.definition === undefined) return { state: "unknown", reason: "No OpenAPI definition is supplied." };
   let raw: unknown;
   try {
-    raw = JSON.parse(contract.definition);
-  } catch {
-    return { state: "unknown", reason: "The supplied OpenAPI definition must be JSON for structural checks." };
+    raw = parseOpenApi(contract.definition);
+  } catch (error) {
+    return { state: "unknown", reason: error instanceof Error ? error.message : "Invalid OpenAPI YAML or JSON." };
   }
   return checkOpenApi(raw, boundaries);
 }

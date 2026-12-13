@@ -1,0 +1,40 @@
+openapi: "3.0.3"
+info:
+  title: "Frequent Flyer Service"
+  version: "1.0.0"
+paths:
+  /points/awards:
+    post:
+      operationId: "awardPoints"
+      summary: "Credit the customer once per confirmed booking."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["bookingId","customerId","distanceMiles"]
+              properties:
+                bookingId:
+                  type: "string"
+                customerId:
+                  type: "string"
+                distanceMiles:
+                  type: "integer"
+      responses:
+        '201':
+          description: "Points credited."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["bookingId","customerId","pointsAwarded"]
+                properties:
+                  bookingId:
+                    type: "string"
+                  customerId:
+                    type: "string"
+                  pointsAwarded:
+                    type: "integer"
+        '409':
+          description: "Points already awarded for this booking."

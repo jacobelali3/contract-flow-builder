@@ -14,7 +14,7 @@ CONTRACT_VISUALISER_DB_PATH="$qa_db_dir/checks.sqlite" \
   CONTRACT_VISUALISER_MCP_ENABLED=false \
   NEXT_TELEMETRY_DISABLED=1 \
   PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/home/jacob/.cache/ms-playwright/chromium-1161/chrome-linux/chrome \
-  npm run test:e2e -- tests/acceptance.spec.ts tests/diagram.spec.ts --workers=1 --output playwright-report/qa
+  npm run test:e2e -- tests/acceptance.spec.ts --workers=1 --output playwright-report/qa
 ```
 
 The Chromium override is specific to this environment. On a supported platform, install Playwright's Chromium and omit the override. When a Next.js server already listens on port 3000, Playwright reuses it. Start that server with the same database and disabled MCP settings before running the manual cases.
@@ -62,3 +62,11 @@ The manual test emits screenshots under `playwright-report/qa`. The archived evi
 The local SDK client verified MCP protocol discovery and user workflows. A separate Codex client session remains unverified. Advanced Avro writer-reader compatibility, runtime or business behavior inference and hosted authentication stay outside the tested scope.
 
 After a successful conflict replay, the add-component form retains its submitted text. The recovered component is saved and visible in the draft.
+
+The legacy `/sketch` route and its twelve tests were subsequently removed at the owner's request. Historical run counts above describe their recorded commits; current CI exercises the contract workspace only.
+
+## OpenAPI import verification
+
+At `fc277a9`, all 37 unit/service/SDK tests passed, including import parity, replay, conflict and rollback checks. Four existing browser cases passed, followed by two import cases: YAML upload through mappings, blocked review, repair, approval and exact CRLF download; and import of the supplied four-service flight system with missing bookingId diagnostics. The live MCP/browser case, type checking, lint and a clean production build also passed. The build no longer includes `/sketch`; a browser HTTP check receives 404.
+
+The supplied booking-service YAML had misindented 402/409 responses. Its original is retained as a rejection fixture; a corrected copy is included with the [example system](../examples/flight-booking-system/README.md). The owner's Downloads files were not changed. The importer rejects unresolved references, unsupported body shapes, compositions and differing success response schemas. It does not infer implementations or check business constraints such as minimum fares.

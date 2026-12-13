@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { importOpenApi, OpenApiImportError } from "./openapi";
 import {
   avroSchema, bindingSchema, componentSchema, contractSchema, controlEdgeSchema,
   dependencyReferenceSchema, fieldSchema, flowNodeSchema, flowSchema, getNodePorts,
@@ -26,6 +27,11 @@ export const editOperationSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("flow.update"), ...entityId, changes: z.strictObject({ name: nullableName }) }),
   z.strictObject({ type: z.literal("flow.remove"), ...entityId }),
   z.strictObject({ type: z.literal("contract.create"), contract: contractSchema }),
+  z.strictObject({
+    type: z.literal("contract.importOpenApi"), id: idSchema.max(100), componentId: idSchema,
+    definition: z.string().min(1).max(1_000_000), name: nameSchema.optional(),
+    ownership: z.enum(["imported", "external"]),
+  }),
   z.strictObject({ type: z.literal("contract.update"), ...entityId, changes: contractSchema.pick({ name: true, version: true, operationIds: true }).partial().extend({ definition: contractSchema.shape.definition.nullable() }) }),
   z.strictObject({ type: z.literal("contract.remove"), ...entityId }),
   z.strictObject({ type: z.literal("schema.create"), schema: avroSchema }),
@@ -106,6 +112,17 @@ function applyEdit(snapshot: ProjectSnapshot, edit: EditOperation): void {
     case "flow.remove":
       for (const node of remove(snapshot.flows, edit.id).nodes) delete snapshot.layout.nodes[node.id];
       return;
+    case "contract.importOpenApi": {
+      try {
+        const imported = importOpenApi(edit);
+        snapshot.operations.push(...imported.operations);
+        snapshot.contracts.push(imported.contract);
+      } catch (error) {
+        if (error instanceof OpenApiImportError) throw new DomainError("OPENAPI_IMPORT_INVALID", error.message, [edit.id, "definition"]);
+        throw error;
+      }
+      return;
+    }
     case "contract.create": {
       if (edit.contract.ownership === "generated" && edit.contract.definition !== undefined) {
         throw new DomainError("DERIVED_DEFINITION", "The definition of a generated contract comes from its operations", [edit.contract.id, "definition"]);

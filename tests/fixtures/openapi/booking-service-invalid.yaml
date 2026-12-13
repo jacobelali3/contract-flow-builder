@@ -1,0 +1,44 @@
+openapi: "3.0.3"
+info:
+  title: "Booking Service"
+  version: "1.0.0"
+paths:
+  /bookings:
+    post:
+      operationId: "createBooking"
+      summary: "Check availability, take payment, confirm the booking and award points."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "object"
+              required: ["customerId","flightId","paymentMethodToken"]
+              properties:
+                customerId:
+                  type: "string"
+                flightId:
+                  type: "string"
+                paymentMethodToken:
+                  type: "string"
+      responses:
+        '201':
+          description: "Booking confirmed and points awarded."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["bookingId","flightId","paymentId","pointsAwarded"]
+                properties:
+                  bookingId:
+                    type: "string"
+                  flightId:
+                    type: "string"
+                  paymentId:
+                    type: "string"
+                  pointsAwarded:
+                    type: "integer"
+        '402':
+        description: "Payment declined."
+      '409':
+          description: "Flight unavailable."

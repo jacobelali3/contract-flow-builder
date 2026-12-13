@@ -1,0 +1,34 @@
+openapi: "3.0.3"
+info:
+  title: "Flight Service"
+  version: "1.0.0"
+paths:
+  /flights/{flightId}/availability:
+    get:
+      operationId: "getFlightAvailability"
+      summary: "Check availability and retrieve the fare and flight distance."
+      parameters: [{"name":"flightId","in":"path","required":true,"schema":{"type":"string"}}]
+      responses:
+        '200':
+          description: "Flight details returned."
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["flightId","available","amountMinor","currency","distanceMiles"]
+                properties:
+                  flightId:
+                    type: "string"
+                  available:
+                    type: "boolean"
+                  amountMinor:
+                    type: "integer"
+                    description: "Fare in minor currency units."
+                    minimum: 1
+                  currency:
+                    type: "string"
+                    example: "AUD"
+                  distanceMiles:
+                    type: "integer"
+        '404':
+          description: "Flight not found."

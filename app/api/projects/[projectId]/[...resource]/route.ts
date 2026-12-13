@@ -33,7 +33,8 @@ export function GET(request: Request, context: Context): Promise<Response> {
       if (action === undefined) return json(definition);
       return definition.kind === "schema"
         ? rawDefinition(definition.definition.raw, definitionId, "avsc")
-        : rawDefinition(definition.definition.definition, definitionId, "txt");
+        : rawDefinition(definition.definition.definition, definitionId, definition.definition.format === "openapi"
+          ? (definition.definition.definition?.trimStart().startsWith("{") ? "json" : "yaml") : "avsc");
     }
     if (resource === "drafts" && id === undefined) {
       return json({ drafts: service.listDrafts(actor, projectId) });
