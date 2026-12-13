@@ -126,11 +126,12 @@ export class SQLiteStore {
   }
 
   get<T>(sql: string, ...values: SQLInputValue[]): T | undefined {
-    return this.database.prepare(sql).get(...values) as T | undefined;
+    const row = this.database.prepare(sql).get(...values);
+    return row ? { ...row } as T : undefined;
   }
 
   all<T>(sql: string, ...values: SQLInputValue[]): T[] {
-    return this.database.prepare(sql).all(...values) as T[];
+    return this.database.prepare(sql).all(...values).map((row) => ({ ...row }) as T);
   }
 
   run(sql: string, ...values: SQLInputValue[]): number {
@@ -144,7 +145,7 @@ export class SQLiteStore {
       this.database.exec("COMMIT");
       return result;
     } catch (error) {
-      this.database.exec("ROLLBACK");
+      if (this.database.isTransaction) this.database.exec("ROLLBACK");
       throw error;
     }
   }

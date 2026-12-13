@@ -224,7 +224,7 @@ export class ProjectService {
       ORDER BY rowid DESC LIMIT 1`, projectId, draftId, selectedRevision);
     return {
       draft, revision: selectedRevision, currentVersion: project.currentVersion,
-      rulesVersion, preview: parseStored<Preview>(storedPreview), review,
+      rulesVersion, preview: parseStored<Preview>(storedPreview), ...(review ? { review } : {}),
     };
   }
 
@@ -460,11 +460,11 @@ export class ProjectService {
         }
         return parseStored<T>(receipt.result);
       }
-      const result = perform(project);
+      const result = canonicalStringify(perform(project));
       this.store.run(`INSERT INTO mutation_receipts (project_id, actor_kind, actor_id, request_id, request_hash, result)
-        VALUES (?, ?, ?, ?, ?, ?)`, projectId, actor.kind, actor.id, requestId, requestHash, canonicalStringify(result));
+        VALUES (?, ?, ?, ?, ?, ?)`, projectId, actor.kind, actor.id, requestId, requestHash, result);
       this.assertAccess(actor, projectId, "draft");
-      return result;
+      return parseStored<T>(result);
     });
   }
 
