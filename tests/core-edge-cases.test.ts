@@ -65,3 +65,23 @@ test("referenced fields cannot disappear without an explicit mapping change", ()
   ]);
   assert.equal(rebuild(revised).eligible, false);
 });
+
+
+test("unresolved external request fields cannot be ignored as absent provider requirements", () => {
+  const draft = passthrough();
+  draft.operations[0].inputs = [];
+  draft.operations[0].outputs = [];
+  draft.flows = [];
+  draft.contracts[0].ownership = "external";
+  draft.contracts[0].definition = JSON.stringify({
+    openapi: "3.1.0", info: { title: "Provider", version: "1" },
+    paths: { "/operations/process": { post: {
+      requestBody: { required: true, content: { "application/json": { schema: {
+        type: "object", required: ["token"], properties: { token: { oneOf: [{ type: "string" }, { type: "integer" }] } },
+      } } } }, responses: { "204": { description: "Done" } },
+    } } },
+  });
+  const preview = rebuild(draft);
+  assert.equal(preview.eligible, false);
+  assert.ok(preview.diagnostics.some((finding) => finding.code === "CONTRACT_COMPATIBILITY_UNKNOWN"));
+});

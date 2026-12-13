@@ -180,6 +180,9 @@ function bodyFields(root: JsonObject, wrapper: JsonObject, bodyRequired: boolean
 
 function checkWireFields(fields: Field[], wire: WireFields | undefined, direction: "request" | "response"): DefinitionCheck {
   if (!wire) return { state: "unknown", reason: `The ${direction} uses a schema shape this checker cannot resolve.` };
+  if (direction === "request" && [...wire.values()].some((field) => field === undefined)) {
+    return { state: "unknown", reason: "A supplied request field has an unresolved schema; its requirements cannot be established." };
+  }
   for (const field of fields) {
     const specified = wire.get(field.name);
     const evidence = { fieldId: field.id };
