@@ -478,16 +478,17 @@ export class ProjectService {
   }
 }
 
-const services = globalThis as typeof globalThis & { contractVisualiserServices?: Map<string, ProjectService> };
+const stores = globalThis as typeof globalThis & { contractVisualiserStores?: Map<string, SQLiteStore> };
 
 export function getProjectService(): ProjectService {
   const configuredPath = process.env.CONTRACT_VISUALISER_DB_PATH;
   const path = configuredPath === ":memory:" ? configuredPath : resolve(/* turbopackIgnore: true */ configuredPath || ".contract-visualiser/visualiser.sqlite");
-  const instances = services.contractVisualiserServices ??= new Map();
-  let service = instances.get(path);
-  if (!service) {
-    service = new ProjectService(new SQLiteStore(path));
-    instances.set(path, service);
+  const instances = stores.contractVisualiserStores ??= new Map();
+  let store = instances.get(path);
+  if (!store) {
+    store = new SQLiteStore(path);
+    instances.set(path, store);
   }
-  return service;
+  // Route bundles share the database connection but each owns its error classes.
+  return new ProjectService(store);
 }
