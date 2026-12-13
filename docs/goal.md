@@ -28,9 +28,9 @@ Every contract belongs to one component by stable ID. Clicking or keyboard-selec
 
 ## M2 — Contract integrity
 
-- [ ] Validate required inputs, response sources, nullability, field types and transformations. Report paths and unresolved evidence.
-- [ ] Implement generated, imported and external ownership policies.
-- [ ] Trace direct and transitive consumers. Test branch availability and safe field removals.
+- [x] Validate required inputs, response sources, nullability, field types and transformations. Report paths and unresolved evidence.
+- [x] Implement generated, imported and external ownership policies.
+- [x] Trace direct and transitive consumers. Test branch availability and safe field removals.
 
 ## M3 — Review and publication
 
