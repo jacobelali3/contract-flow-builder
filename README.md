@@ -1,59 +1,51 @@
-# contract-flow-builder
-Technical challenge for Westpac AI Engineer role
+# Contract Visualiser
 
-# System Sketch
+Design execution flows, inspect the contracts owned by each component, and review the resulting changes before publishing an architecture. OpenAPI and Avro are the supported definition formats. The manual workflow does not require AI, model credentials or an MCP client.
 
-A small draw.io-style system architecture editor built with Next.js, TypeScript, and React Flow.
+Implementation and verification progress is tracked in [implementation status](docs/implementation-status.md). The [architecture](docs/architecture.md) and [acceptance matrix](docs/plans/05-verification.md) describe the intended release.
 
-## Run
+## Local development
 
-Requires Node.js 20.9 or newer.
+Use Node.js 24.5 or newer and npm. The application uses Node's built-in SQLite API.
 
 ```sh
-npm install
+npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. The editor starts with an example order platform.
+Open http://127.0.0.1:3000. Development and production commands bind to loopback. This is a local, single-user application; production hosting and shared authentication are outside this release's scope.
 
-## Use the editor
+SQLite data is kept in `.contract-visualiser/` by default, outside source control. Set `CONTRACT_VISUALISER_DB_PATH` to choose a different database file. Stop the server before copying the database and its WAL sidecar files for backup; restore a copy into a separate path and verify it before replacing working data.
 
-- Click or drag an element from the left palette. Search the palette or use the Outline tab to find nodes already on the canvas.
-- Move nodes by dragging them. Scroll to zoom, use the hand tool to pan, or use the bottom-left controls to fit the diagram.
-- Drag between connection handles or use the link button to create a directed relationship. Click a connection to change its type, reverse it, or delete it.
-- Select a node to edit its name, type, technology, and description.
-- Add boundaries and assign nodes using their Boundary property. Moving a boundary moves its members. Select a boundary to resize it. Deleting a boundary keeps its members in place.
-- Use Undo/Redo for edits, movement, and resizing. Keyboard shortcuts: V selects, H pans, Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z redoes, and Delete removes the selection.
-- Changes save in local storage in the current browser. Export JSON for a portable copy; import that JSON to resume elsewhere. Import replaces the current diagram and supports Undo.
+The original browser-local diagram editor is preserved at http://127.0.0.1:3000/sketch. Its existing localStorage data and JSON import/export remain available. Sketch diagrams are not automatically converted into authoritative contracts because they do not record explicit definition ownership.
 
-### Supported model
-
-All 11 node types are available: Component, Service, Operation, Contract, Field, Transformation, DataStore, Event, Requirement, Decision, and Constraint.
-
-All eight directed relationships are available: EXPOSES, REQUIRES, PRODUCES, CONSUMES, READS_FROM, DERIVED_FROM, TRANSFORMS, and DEPENDS_ON. Relationship types describe the diagram; endpoint types are not restricted.
-
-Presets map databases to DataStore, APIs to Operation, Kafka topics to Event, and Kafka listeners to Component. Boundaries are visual grouping containers, separate from the domain node types. Boundaries support one level of grouping.
-
-This app stores one active diagram locally. It has no backend, user accounts, or collaboration service. JSON is the interchange format; native draw.io XML is not supported.
-
-## Verify
+## Checks
 
 ```sh
 npm run typecheck
-npm run build
+npm run lint
+npm run test:unit
 npx playwright install chromium
-npm test
+npm run test:e2e
+npm run build
 ```
 
-Browser tests exercise adding and editing nodes, connections, grouping, persistence, JSON import/export, movement, zooming, and mobile controls. Model tests cover valid exports, invalid imports, and deletion semantics.
+For an existing compatible Chromium installation, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`. Browser verification in the current Ubuntu 20.04 workspace uses Chromium 134 from Playwright build 1161, because the current browser installer no longer supports that operating system. Use a supported OS and the current bundled browser for new installations.
 
-On machines with an existing compatible Chromium executable, set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` instead of installing Playwright's default browser.
+```sh
+PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=/path/to/chrome npm run test:e2e
+```
 
-## Source
+Run `npm start` after a successful production build.
 
-- `app/components/diagram-editor.tsx` — canvas, palette, inspectors, history, storage, and file actions.
-- `lib/diagram.ts` — node and relationship model, example graph, import validation, and deletion logic.
-- `app/globals.css` — responsive editor styles.
-- `tests/diagram.spec.ts` — model and browser checks.
+## Boundaries
 
-For a production server, run `npm run build` followed by `npm start`.
+- `lib/domain/`: shared typed model, atomic edits, contract generation, diagnostics and impact analysis.
+- `lib/server/`: transactional persistence, scoped application services and human sessions.
+- `app/api/`: web and optional MCP transport adapters.
+- `app/components/`: browser workspace and preserved sketch editor.
+- `tests/`: domain, service, transport and browser checks.
+
+Drafts and approved versions are separate. A review freezes a specific revision and digest; only the human web approval action can publish it. Imported definitions retain their original content and produce proposed changes. External definitions remain read-only evidence. A missing provider source blocks review instead of fabricating a capability.
+
+See the [MCP plan and client playbook](docs/plans/04-mcp.md) for optional external-client access. MCP remains disabled unless explicitly configured. Installation and exact tool verification are tracked separately from manual workflow verification.
