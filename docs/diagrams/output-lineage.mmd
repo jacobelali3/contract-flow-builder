@@ -1,0 +1,17 @@
+flowchart TD
+    S1["Select the owning operation and output field"]
+    S2["Follow its binding to a declared source"]
+    S1 --> S2
+    S2 -->|Missing| RS2["Record unresolved provenance"]
+    S3["Resolve call inputs and transform dependencies"]
+    S2 --> S3
+    S3 -->|Cycle| RS3["Stop and report the dependency path"]
+    S4["Check availability across all reachable branches"]
+    S3 --> S4
+    S4 -->|Partial| RS4["Flag the unguarded branch"]
+    S5["Check target types and presence constraints"]
+    S4 --> S5
+    S6["Return source paths and compatibility findings"]
+    S5 --> S6
+    classDef c0 fill:#dbeafe,color:#142d46,stroke:#7890a8
+    class S1,S2,RS2,S3,RS3,S4,RS4,S5,S6 c0

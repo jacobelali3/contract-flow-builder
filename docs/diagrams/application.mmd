@@ -1,0 +1,23 @@
+flowchart TD
+    S1["Choose an editing channel"]
+    S2["Next.js web editor"]
+    S1 --> S2
+    S2 -->|Optional| RS2["External agent via scoped MCP tools"]
+    S3["Both adapters call shared application services"]
+    S2 --> S3
+    S4["Resolve component owners and draft versions"]
+    S3 --> S4
+    S5["Rebuild contracts and inspect affected callers"]
+    S4 --> S5
+    S6["Store draft and expose revision-specific preview"]
+    S5 --> S6
+    S7["Review in the web application"]
+    S6 --> S7
+    S8["Commit the exact approved snapshot"]
+    S7 --> S8
+    classDef c0 fill:#dbeafe,color:#142d46,stroke:#7890a8
+    class S2,S3,S4,S5,S6,S8 c0
+    classDef c1 fill:#ede9fe,color:#142d46,stroke:#7890a8
+    class RS2 c1
+    classDef c2 fill:#fef3c7,color:#142d46,stroke:#7890a8
+    class S1,S7 c2

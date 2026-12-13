@@ -1,28 +1,53 @@
-# AI-assisted architecture visualizer
+# Contract Visualiser architecture
 
-Help an engineer answer **“Given this existing system and a new requirement, what needs to change, and why?”** The engineer should be able to inspect the proposed changes directly on the diagram, challenge the reasoning, and approve a revision.
+An engineer edits an execution flow and sees exactly which contracts would change, which callers are affected and which data is missing. The full workflow runs locally without a model. An external client such as Codex can propose the same edits through an optional Model Context Protocol (MCP) endpoint.
 
-## First version
+**Status** — proposed design for one Next.js repository. See [milestones](goal.md), [implementation plans](plans/README.md) and the [diagram gallery](diagrams/README.md).
 
-Start with an editable architecture diagram and a plain-language requirement. Keep one structured model behind the diagram and the AI assistant. It needs three concepts.
+![Application boundaries](diagrams/application.png)
 
-- **Components** have stable IDs, names, responsibilities and known constraints.
-- **Connections** describe who interacts with whom, for what purpose and through which contract, if known.
-- **Contracts** describe an operation, its provider, required inputs and outputs.
+## Responsibilities
 
-Support manual editing so engineers can fill in missing details. A diagram that omits an operation leaves its availability unknown. Ask for clarification when the answer would change the design. Otherwise label the assumption in the proposal.
+| Boundary | Owns |
+| --- | --- |
+| Browser | Architecture canvas, per-operation flow editor, mapping inspector, diagnostics, review and MCP settings |
+| Next.js web handlers | Authorise the project user, parse requests, call application services and return revision-specific results |
+| Optional MCP handler | Authenticate a scoped client and translate tool calls to the same application services |
+| Domain core | Apply edits, resolve data dependencies, derive contracts, validate, compare and compute impact |
+| Repository | Persist immutable baselines, editable drafts, review snapshots and audit events |
+| External agent | Interpret requirements, inspect evidence, suggest edits and explain trade-offs |
 
-## From requirement to approved change
+The browser and MCP adapters call shared services in-process. No internal HTTP round trip is necessary. No LangChain server, LangGraph workflow, embedded chat or model API key is required. The external client chooses its own reasoning strategy. The application controls all mutations.
 
-1. **Load** the current model and keep it as the baseline for review.
-2. **Propose** changes using one AI agent. Identify required capabilities, explain which components can be reused or modified, and justify any new component. List new or changed contracts and their callers. Return structured edits with reasons, trade-offs and open questions.
-3. **Validate** the edits in application code against a copy of the baseline. Check IDs, connection endpoints, contract references and any explicit input mappings. Distinguish invalid references from missing information. Passing these checks does not prove the business logic works.
-4. **Preview** the candidate diagram. Highlight additions, modifications and removals. Show the contract changes and reasoning alongside it.
-5. **Review** with the engineer. Feed comments or validation errors back into the proposal step. Bound automatic retries and surface unresolved issues. Revalidate each revision.
-6. **Save** only the exact validated revision the engineer approves. Rejection leaves the baseline untouched.
+## Component inspector
 
-## Implementation guidance for subagents
+Every contract belongs to one component by stable ID. Clicking or keyboard-selecting a component opens its inspector in the current revision, even if it has no connections. Show its contracts and any attached Avro schemas. Support multiple contracts, a standalone schema without a contract, and an explicit empty state. Separate owned definitions from references consumed from other components. Never infer ownership from an edge or name. See the [inspector plan](plans/02-editor.md).
 
-Keep the first end-to-end workflow small. Application code owns validation, diagram rendering and persistence. The agent owns design suggestions. LangChain is a candidate for structured model output and LangGraph for branching, retries and resumable review. These are design options, not fixed dependencies.
+## Proposed execution workflow
 
-Defer multiple agents, repository analysis, automatic diagram import and comprehensive field-level lineage until the proposal and review workflow works end to end.
+![Shared workflow](diagrams/execution-workflow.png)
+
+1. Open an approved version and create a draft. A new project starts at an empty version zero.
+2. Edit components and calls manually, or grant an external client access to a designated project. Both paths produce typed operations.
+3. Check operation shape, permissions and expected versions. Apply the batch to a copy. Persist a structurally sound draft even when its business mappings are incomplete.
+4. Rebuild the draft contracts and compare them with the baseline. Explain each difference with its originating flow, node and field. List blocked requirements separately from proposed changes.
+5. Let the engineer correct or reject the draft. Submission freezes a valid review snapshot. Further edits invalidate that review.
+6. On explicit approval, recheck the baseline, draft and snapshot identity in a transaction. Publish the reviewed model and contracts together. Conflicts require a refreshed comparison and fresh approval.
+
+## What drives a contract?
+
+The architecture view groups operations by component. A flow belongs to one operation. A service-call node references a provider operation by stable ID. Component connections summarise these calls. A planning-only connection has no schema effect until it is bound to a call. Moving a node changes layout only.
+
+Request fields come from declared inputs. Response fields come from output bindings. Consumer mappings describe demand. An explicit mapping may propose exposing a provider field with a known source. A consumer field name alone never proves that the provider has data. Show a source gap if production cannot be established.
+
+| Ownership | Rebuild policy |
+| --- | --- |
+| Generated | Regenerate the draft from declared boundaries and bindings. Review removals and breaking changes before publication. |
+| Imported | Keep the original immutable. Show a proposed patch. Require an explicit revised import or a changed flow to resolve an incompatibility. |
+| External | Compare against the supplied interface. Never mutate it. Require another mapping or an updated verified definition. |
+
+## Scope
+
+First support typed object fields, direct mappings, synchronous calls and a small set of named transformations. Add conditional paths after straight-line generation works. Use full project rebuilds initially. Optimise only after equivalence tests. Defer arbitrary code execution, unbounded loops, source-code inference, production hosting and automatic service implementation.
+
+Structural validation checks declared evidence. It cannot establish runtime behaviour or business correctness. The [core plan](plans/01-core.md) defines uncertainty, compatibility and failure handling.

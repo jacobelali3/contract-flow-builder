@@ -1,0 +1,29 @@
+flowchart TD
+    S1["Open the baseline and create a draft"]
+    S2["Edit the flow or attach a component definition"]
+    S1 --> S2
+    S2 -->|Optional| RS2["External agent proposes the same typed edits"]
+    S3["Check permissions and expected versions"]
+    S2 --> S3
+    S3 -->|Conflict| RS3["Reload and reconcile the changes"]
+    S4["Apply the batch and rebuild draft contracts"]
+    S3 --> S4
+    S5["Validate mappings and compute impact"]
+    S4 --> S5
+    S5 -->|Blocked| RS5["Fix the draft and return to step 2"]
+    S6["Inspect the exact candidate and its differences"]
+    S5 --> S6
+    S6 -->|Reject| RS6["Close review and preserve the baseline"]
+    S7["Approve the reviewed revision in the UI"]
+    S6 --> S7
+    S8["Check the frozen snapshot and versions"]
+    S7 --> S8
+    S8 -->|Stale| RS8["Require a new review"]
+    S9["Publish architecture and contracts atomically"]
+    S8 --> S9
+    classDef c0 fill:#dbeafe,color:#142d46,stroke:#7890a8
+    class S3,S4,S5,RS6,S8,RS8,S9 c0
+    classDef c1 fill:#ede9fe,color:#142d46,stroke:#7890a8
+    class RS2 c1
+    classDef c2 fill:#fef3c7,color:#142d46,stroke:#7890a8
+    class S1,S2,RS3,RS5,S6,S7 c2
