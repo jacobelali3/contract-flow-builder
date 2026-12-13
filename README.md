@@ -57,7 +57,7 @@ Import supports OpenAPI 3.0/3.1 YAML and JSON, top-level object fields, paramete
 
 Checks cover declared field types, presence and nullability, not runtime behaviour, value constraints such as `minimum`, or business correctness. Advanced schema compatibility remains outside the supported checks. Imported source is preserved exactly for download; editing operation fields proposes changes instead of overwriting it. Editing an existing contract's source does not automatically recreate its operations.
 
-Try the [flight-booking example](examples/flight-booking-system/README.md), which includes four importable contracts and a deliberate missing `bookingId` source to demonstrate validation.
+Try the [flight-booking example](examples/flight-booking-system/README.md), which includes both system diagrams, four importable YAML contracts, a manual walkthrough and a copyable MCP prompt. It deliberately leaves the `bookingId` source unresolved to demonstrate validation.
 
 ### Ask an LLM to help through MCP
 
