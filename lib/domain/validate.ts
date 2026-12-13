@@ -367,11 +367,25 @@ function analyzeFlow(
 export function analyzeFlows(snapshot: ProjectSnapshot, diagnostics: Diagnostic[]): Map<string, OperationAnalysis> {
   const operations = new Map(snapshot.operations.map((op) => [op.id, op]));
   const flows = byId(snapshot.flows);
-  const provenOutputs = new Map(flows.map((flow) => [
-    flow.operationId, new Set(operations.get(flow.operationId)?.outputs.map((field) => field.id)),
-  ]));
+  const provenOutputs = new Map(flows.map((flow) => [flow.operationId, new Set<string>()]));
   const analyses = new Map<string, OperationAnalysis>();
-  // Narrow declared producer capabilities until no dependent flow loses any evidence.
+  // Establish grounded capabilities first. A cycle of response declarations cannot
+  // seed its own evidence; inputs, explicit providers without flows and fallbacks can.
+  for (;;) {
+    let added = false;
+    for (const flow of flows) {
+      const operation = operations.get(flow.operationId);
+      if (!operation) continue;
+      const analysis = analyzeFlow(operation, flow, operations, provenOutputs, []);
+      const supported = provenOutputs.get(operation.id)!;
+      for (const id of analysis.outputs) {
+        if (!supported.has(id)) { supported.add(id); added = true; }
+      }
+    }
+    if (!added) break;
+  }
+  // Newly available sources can expose ambiguous mappings. Narrow the grounded
+  // capabilities until those failures and their dependent outputs are removed.
   for (;;) {
     let changed = false;
     const passFindings: Diagnostic[] = [];
