@@ -47,8 +47,17 @@ A large `apply_operations` response returns the saved revision and counts in `pr
 
 ## Revoke access
 
-Use **Disable MCP** in browser settings to revoke the configured credential in this database. Calls with that token are rejected after revocation, including after a server restart. To reconnect after revocation, configure a fresh token on both sides and restart. You can also set `CONTRACT_VISUALISER_MCP_ENABLED=false` and restart to disable the endpoint.
+Use **Disconnect client** in browser settings to revoke the configured credential in this database. Calls with that token are rejected after revocation, including after a server restart. To reconnect after revocation, configure a fresh token on both sides and restart. You can also set `CONTRACT_VISUALISER_MCP_ENABLED=false` and restart to disable the endpoint.
 
 A disconnected client leaves its persisted drafts and pending reviews available in the browser. The activity timestamp records the last tool call. It does not indicate a live connection. Revocation and tool activity store the token digest and redacted tool metadata. The local trust boundary includes programs with direct access to the application host or its database.
 
 Run `node --import tsx --test tests/mcp.test.ts` to verify SDK discovery, browser parity, review permissions, revocation and paginated definition content.
+
+For the browser and SDK acceptance test, use a dedicated database and configure a fresh project with `draft` scope. The test publishes a baseline fixture, verifies competing edits against that baseline, and revokes its token through the browser. Start the dedicated server on port 3017 and pass the same project ID and credential to the test environment.
+
+```sh
+ACCEPTANCE_MCP_PROJECT_ID="$CONTRACT_VISUALISER_MCP_PROJECT_ID" \
+ACCEPTANCE_MCP_TOKEN="$CONTRACT_VISUALISER_MCP_TOKEN" \
+PLAYWRIGHT_BASE_URL=http://127.0.0.1:3017 PLAYWRIGHT_EXTERNAL_SERVER=true \
+  npm run test:e2e -- tests/mcp-live.spec.ts
+```

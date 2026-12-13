@@ -227,3 +227,29 @@ test("large definitions can be retrieved from bounded SDK calls without losing r
   assert.equal(complete.definition.raw, raw);
   assert.equal(await errorCode(client, "get_definition", { ...args, cursor: `${"0".repeat(64)}.8000` }), "INVALID_CURSOR");
 });
+
+test("revocation rejects an authenticated write before its request finishes arriving", async (t) => {
+  const { service, projectId, authorization, browser } = fixture(t, "draft");
+  const { headers } = await browser();
+  const source = Promise.withResolvers<ReadableStreamDefaultController<Uint8Array>>();
+  const body = new ReadableStream<Uint8Array>({ start: (controller) => source.resolve(controller) });
+  const input = {
+    method: "POST",
+    headers: { Authorization: authorization, Accept: "application/json, text/event-stream", "Content-Type": "application/json" },
+    body,
+    duplex: "half",
+  } satisfies RequestInit & { duplex: "half" };
+  const pending = mcp.POST(request("/api/mcp", input));
+  const controller = await source.promise;
+  assert.equal((await settings.POST(request("/api/mcp/status", { method: "POST", headers }))).status, 200);
+  controller.enqueue(new TextEncoder().encode(JSON.stringify({
+    jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "create_revision", arguments: { projectId, baseVersion: 0, requestId: "pending" } },
+  })));
+  controller.close();
+  const response = await pending;
+  assert.equal(response.status, 200);
+  const { result } = await response.json() as { result: { isError: boolean; structuredContent: { error: { code: string } } } };
+  assert.equal(result.isError, true);
+  assert.equal(result.structuredContent.error.code, "FORBIDDEN");
+  assert.deepEqual(service.listDrafts(human, projectId), []);
+});

@@ -59,6 +59,7 @@ export function authenticateMcp(request: Request, service: () => ProjectService)
     projectId: grant.projectId,
     scopes: grant.scope === "draft" ? ["read", "draft"] : ["read"],
     isActive: () => {
+      if (request.signal.aborted) return false;
       const active = availability(service);
       return active.status === "enabled" && active.grant.digest === grant.digest &&
         active.grant.projectId === grant.projectId && active.grant.scope === grant.scope && active.grant.host === grant.host;
