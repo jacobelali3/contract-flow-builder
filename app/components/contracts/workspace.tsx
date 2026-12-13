@@ -17,7 +17,13 @@ type View = "architecture" | "flow" | "changes" | "review";
 type Selection = { component?: string; operation?: string; definition?: string; node?: string; field?: string };
 type Loaded = { baseline: SnapshotView; drafts: DraftSummary[]; draft: DraftPreview | null };
 type Pending = { operations: EditOperation[]; id: string; projectId: string; draftId: string; conflict: boolean };
-type McpStatus = { status?: string; enabled?: boolean; activity?: unknown; endpoint?: string };
+type McpStatus = {
+  status: "disabled" | "enabled" | "unavailable";
+  endpoint: string;
+  projectId?: string;
+  scope?: "read" | "draft";
+  clientActivity?: { lastTool: string; lastUsedAt: string; outcome: "success" | "error" };
+};
 const projectKey = "contract-visualiser.active-project";
 const revisionKey = (id: string) => `contract-visualiser.active-revision.${id}`;
 const message = (error: unknown) => error instanceof Error ? error.message : "Something went wrong.";
@@ -35,6 +41,15 @@ function useWorkspace() {
   const [historical, setHistorical] = useState<SnapshotView>();
   const [review, setReview] = useState<ReviewView>();
   const locked = useRef(false);
+  const dirtyForms = useRef(new Set<HTMLFormElement>());
+  const submittingForm = useRef<HTMLFormElement | null>(null);
+
+  function hasUnsentInputs() {
+    for (const form of dirtyForms.current) {
+      if (!form.isConnected) dirtyForms.current.delete(form);
+    }
+    return dirtyForms.current.size > 0;
+  }
   const epoch = useRef(0);
 
   const draft = loaded?.draft ?? null;
@@ -56,6 +71,7 @@ function useWorkspace() {
     setPending(undefined);
     setExternal(undefined);
     setReview(undefined);
+    dirtyForms.current.clear();
     localStorage.setItem(projectKey, id);
     if (!id) return;
     const [baseline, { drafts }] = await Promise.all([api.snapshot(id), api.drafts(id)]);
@@ -114,10 +130,11 @@ function useWorkspace() {
         if (draft) {
           next = await api.preview(projectId, draft.draft.draftId, undefined, controller.signal);
           if (controller.signal.aborted || locked.current) return;
-          if (next.revision !== draft.revision && pending) {
+          if (next.revision !== draft.revision && (pending || hasUnsentInputs())) {
             setExternal(next);
             next = draft;
           } else if (next.revision !== draft.revision) {
+            setExternal(undefined);
             setStatus(`Draft updated to revision ${next.revision}.`);
           }
         }
@@ -156,10 +173,14 @@ function useWorkspace() {
   async function apply(operations: EditOperation[]) {
     if (!draft || !writable || pending) return false;
     const edit = { operations, id: crypto.randomUUID(), projectId, draftId: draft.draft.draftId, conflict: false };
+    const form = submittingForm.current;
+    submittingForm.current = null;
     return perform(async () => {
       try {
         const result = await api.apply(projectId, draft.draft, operations, edit.id);
         saveDraft(result);
+        if (form) dirtyForms.current.delete(form);
+        setExternal(undefined);
         setStatus(`Saved draft revision ${result.revision}.`);
       } catch (error) {
         if (!(error instanceof ApiError) || error.status === 409 || error.status >= 500) {
@@ -173,15 +194,13 @@ function useWorkspace() {
   async function recover() {
     if (!pending || pending.projectId !== projectId || pending.draftId !== draft?.draft.draftId) return false;
     return perform(async () => {
-      const latest = await api.preview(projectId, pending.draftId);
-      setExternal(undefined);
-      saveDraft(latest);
-      const conflict = pending.conflict || latest.revision !== draft.revision;
+      const expected = pending.conflict ? (await api.preview(projectId, pending.draftId)).draft : draft.draft;
+      const id = pending.conflict ? crypto.randomUUID() : pending.id;
       try {
-        const result = await api.apply(projectId, conflict ? latest.draft : draft.draft,
-          pending.operations, conflict ? crypto.randomUUID() : pending.id);
+        const result = await api.apply(projectId, expected, pending.operations, id);
         saveDraft(result);
         setPending(undefined);
+        setExternal(undefined);
         setStatus(`Saved draft revision ${result.revision}.`);
       } catch (error) {
         if (error instanceof ApiError && error.status === 409) setPending({ ...pending, conflict: true });
@@ -264,6 +283,18 @@ function useWorkspace() {
   return {
     project, projects, loaded, current, writable, projectId, busy, error, status, pending, external, draft, snapshot,
     selector, review, version, historical, apply, recover, createProject, selectRevision, createDraft, rebuild, submit, decide,
+    trackInput: (target: EventTarget) => {
+      if (!(target instanceof Element)) return;
+      const form = target.closest("form");
+      if (form) dirtyForms.current.add(form);
+    },
+    trackSubmit: (form: HTMLFormElement) => { submittingForm.current = form; },
+    loadExternal: () => {
+      if (!external || pending) return;
+      saveDraft(external);
+      setExternal(undefined);
+      setStatus(`Loaded external revision ${external.revision}. Review any unsent inputs before saving.`);
+    },
     selectProject: (id: string) => perform(() => open(id)),
     discardPending: () => {
       if (external) saveDraft(external);
@@ -341,6 +372,8 @@ export default function ContractWorkspace() {
   const [showCreate, setShowCreate] = useState(false);
   const [mcp, setMcp] = useState<McpStatus>();
   const [settings, setSettings] = useState(false);
+  const [mcpBusy, setMcpBusy] = useState(false);
+  const [mcpError, setMcpError] = useState("");
   const componentButtons = useRef(new Map<string, HTMLButtonElement>());
   const detail = snapshot && selection.component ? getComponentDetail(snapshot, selection.component) : undefined;
   const operation = snapshot?.operations.find((item) => item.id === selection.operation);
@@ -349,15 +382,15 @@ export default function ContractWorkspace() {
   const editable = writable && !busy && !pending;
 
   useEffect(() => {
-    if (!settings) return;
+    if (!settings || mcpBusy || busy) return;
     const controller = new AbortController();
     const update = () => request<McpStatus>("/api/mcp/status", undefined, controller.signal).then(setMcp).catch(() => {
-      if (!controller.signal.aborted) setMcp({ status: "unavailable" });
+      if (!controller.signal.aborted) setMcp({ status: "unavailable", endpoint: "/api/mcp" });
     });
     void update();
     const timer = window.setInterval(update, 3000);
     return () => { controller.abort(); window.clearInterval(timer); };
-  }, [settings]);
+  }, [settings, mcpBusy, busy]);
 
   function chooseComponent(id: string, definition?: string) {
     setSelection({ component: id, definition });
@@ -392,6 +425,14 @@ export default function ContractWorkspace() {
     { id: "review", label: "Review", icon: <History size={16} />, disabled: !draft && !workspace.review },
   ];
 
+  async function disconnectMcp() {
+    setMcpBusy(true);
+    setMcpError("");
+    try { setMcp(await request<McpStatus>("/api/mcp/status", {})); }
+    catch (error) { setMcpError(message(error)); }
+    finally { setMcpBusy(false); }
+  }
+
   return <main className="cv-app">
     <header className="cv-top">
       <div className="cv-brand"><div className="cv-logo"><Boxes size={22} /></div><h1>Contract Visualiser</h1></div>
@@ -405,9 +446,15 @@ export default function ContractWorkspace() {
 
     {settings && <section className="cv-settings cv-card" aria-label="MCP settings">
       <div className="cv-line"><h2>External client access</h2><button type="button" aria-label="Close MCP settings" onClick={() => setSettings(false)}><X size={18} /></button></div>
-      <p>Endpoint status <strong>{mcp?.status ?? (mcp?.enabled === true ? "enabled" : mcp?.enabled === false ? "disabled" : "checking")}</strong></p>
+      <p>Endpoint status <strong>{mcp?.status ?? "checking"}</strong></p>
       <p><code>{mcp?.endpoint ?? "/api/mcp"}</code></p>
-      {typeof mcp?.activity === "string" && <p>Client activity <strong>{mcp.activity}</strong></p>}
+      {mcp?.projectId && <p>Project <code>{mcp.projectId}</code></p>}
+      {mcp?.scope && <p>Scope <strong>{mcp.scope}</strong></p>}
+      {mcp && <p>Client activity {mcp.clientActivity
+        ? <><strong>{mcp.clientActivity.lastTool}</strong> · {mcp.clientActivity.outcome} · <time dateTime={mcp.clientActivity.lastUsedAt}>{new Date(mcp.clientActivity.lastUsedAt).toLocaleString()}</time></>
+        : "No recent activity"}</p>}
+      {mcpError && <p className="cv-invalid" role="alert">{mcpError}</p>}
+      {mcp?.status === "enabled" && <div><button className="cv-button" disabled={mcpBusy} type="button" onClick={() => { void disconnectMcp(); }}>Disconnect client</button></div>}
     </section>}
 
     <div className="cv-toolbar">
@@ -435,6 +482,10 @@ export default function ContractWorkspace() {
     </div>
 
     {workspace.error && <div className="cv-banner cv-error" role="alert">{workspace.error}</div>}
+    {workspace.external && !pending && <div className="cv-banner" role="status">
+      <span>External draft revision {workspace.external.revision} is available. Your unsent inputs are retained in revision {draft?.revision}.</span>
+      <button className="cv-button" type="button" disabled={busy} onClick={workspace.loadExternal}>Load latest and keep inputs</button>
+    </div>}
     {pending && <div className="cv-banner" role="status">
       <span>{pending.conflict || workspace.external ? "The draft has changed. Your edit is retained." : "This edit is retained for retry."}</span>
       <button className="cv-button" disabled={busy} onClick={() => { void workspace.recover(); }} type="button">
@@ -452,7 +503,13 @@ export default function ContractWorkspace() {
         {!busy && <><p>Model components and execution flows in a local project.</p>
           <NewProject onCreate={workspace.createProject} disabled={busy} /></>}
       </div>
-    </section> : <div className="cv-workspace">
+    </section> : <div className="cv-workspace" onChangeCapture={(event) => workspace.trackInput(event.target)}
+      onClickCapture={(event) => {
+        if (event.target instanceof Element && event.target.closest(".cv-field-editor button")) workspace.trackInput(event.target);
+      }}
+      onSubmitCapture={(event) => {
+        if (event.target instanceof HTMLFormElement) workspace.trackSubmit(event.target);
+      }}>
       <aside className="cv-explorer" aria-label="Project explorer">
         <div className="cv-panel-header"><PanelLeft size={16} /><h2>Project explorer</h2></div>
         <p className="cv-project-name">{workspace.project?.name}</p>
@@ -476,7 +533,7 @@ export default function ContractWorkspace() {
         {(view === "architecture" || (view === "flow" && !operation)) &&
           <section className="cv-canvas" aria-label="Architecture">
             <div className="cv-panel-header"><Boxes size={17} /><h2>Architecture</h2><span className="cv-revision">{revisionLabel}</span></div>
-            <Architecture key={workspace.projectId} snapshot={snapshot} selected={detail?.component.id} onSelect={chooseComponent} onDefinition={chooseComponent}
+            <Architecture key={`${workspace.projectId}:${workspace.version ?? draft?.draft.draftId ?? "baseline"}`} snapshot={snapshot} selected={detail?.component.id} onSelect={chooseComponent} onDefinition={chooseComponent}
               move={editable ? (id, position) => { void workspace.apply([{ type: "layout.set", kind: "component", id, position }]); } : undefined} />
           </section>}
         {view === "flow" && operation && <FlowEditor key={operation.id} snapshot={snapshot} operation={operation} editable={writable}

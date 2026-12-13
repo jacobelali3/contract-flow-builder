@@ -194,7 +194,7 @@ export function ComponentInspector({ detail, snapshot, selector, editable, busy,
   return <div className="cv-inspector-content">
     <div className="cv-owner-title"><Box size={22} /><div><h3>{component.name}</h3><p>{revisionLabel}</p></div></div>
     <div className="cv-chips"><span>Contracts {contracts.length}</span><span>Avro schemas {schemas.length}</span></div>
-    {editable && <RenameComponent key={component.name} detail={detail} apply={apply} busy={busy} />}
+    {editable && <RenameComponent key={component.id} detail={detail} apply={apply} busy={busy} />}
     {(component.responsibilities?.length || component.constraints?.length) ? <section className="cv-card">
       {component.responsibilities?.map((item) => <p key={item}>{item}</p>)}
       {component.constraints?.map((item) => <p key={item}>Constraint · {item}</p>)}
