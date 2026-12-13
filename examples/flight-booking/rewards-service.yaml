@@ -1,0 +1,39 @@
+# Flight booking demonstration: interface definitions, not a running booking system.
+openapi: 3.0.3
+info:
+  title: Rewards Contract
+  version: 1.0.0
+paths:
+  /redemptions:
+    post:
+      operationId: rewards_service
+      summary: Apply reward points
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Request'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response'
+components:
+  schemas:
+    Request:
+      type: object
+      required: [memberId, pointsToUse]
+      properties:
+        memberId:
+          type: string
+        pointsToUse:
+          type: integer
+    Response:
+      type: object
+      required: [pointsApplied]
+      properties:
+        pointsApplied:
+          type: integer

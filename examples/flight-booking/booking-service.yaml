@@ -1,0 +1,43 @@
+# Flight booking demonstration: interface definitions, not a running booking system.
+openapi: 3.0.3
+info:
+  title: Booking Service Contract
+  version: 1.0.0
+paths:
+  /reservations:
+    post:
+      operationId: booking_service
+      summary: Create reservation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Request'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Response'
+components:
+  schemas:
+    Request:
+      type: object
+      required: [flightId, memberId, pointsToUse]
+      properties:
+        flightId:
+          type: string
+        memberId:
+          type: string
+        pointsToUse:
+          type: integer
+    Response:
+      type: object
+      required: [flightId, pointsApplied]
+      properties:
+        flightId:
+          type: string
+        pointsApplied:
+          type: integer
