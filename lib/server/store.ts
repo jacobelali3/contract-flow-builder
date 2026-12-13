@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 
-const DATABASE_VERSION = 1;
+const DATABASE_VERSION = 2;
 
 const initialSchema = `
   CREATE TABLE projects (
@@ -98,6 +98,19 @@ const initialSchema = `
   ) STRICT;
 `;
 
+const mcpSchema = `
+  CREATE TABLE mcp_revocations (
+    credential_digest TEXT PRIMARY KEY
+  ) STRICT;
+
+  CREATE TABLE mcp_activity (
+    credential_digest TEXT PRIMARY KEY,
+    last_tool TEXT NOT NULL,
+    last_used_at TEXT NOT NULL,
+    outcome TEXT NOT NULL CHECK (outcome IN ('success', 'error'))
+  ) STRICT;
+`;
+
 export class SQLiteStore {
   private readonly database: DatabaseSync;
 
@@ -113,10 +126,11 @@ export class SQLiteStore {
       this.database.exec("PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON;");
       this.database.exec("PRAGMA journal_mode = WAL;");
       this.transaction(() => {
-        const migration = this.get<{ user_version: number }>("PRAGMA user_version");
-        if (migration?.user_version === DATABASE_VERSION) return;
-        if (migration?.user_version !== 0) throw new Error("Unsupported database schema version.");
-        this.database.exec(initialSchema);
+        const version = this.get<{ user_version: number }>("PRAGMA user_version")?.user_version;
+        if (version === DATABASE_VERSION) return;
+        if (version !== 0 && version !== 1) throw new Error("Unsupported database schema version.");
+        if (version === 0) this.database.exec(initialSchema);
+        this.database.exec(mcpSchema);
         this.database.exec(`PRAGMA user_version = ${DATABASE_VERSION}`);
       });
     } catch (error) {
