@@ -41,7 +41,7 @@ function PreviewDetails({ preview, onFollow }: { preview: Preview; onFollow: (ev
   return <div className="cv-findings-body">
     <div className="cv-chips">
       <span>{changesCount} model changes</span><span>{preview.diagnostics.length} diagnostics</span>
-      <span>{preview.impacts.length} affected callers</span><span className={preview.eligible ? "cv-good" : "cv-invalid"}>
+      <span>{new Set(preview.impacts.map((impact) => impact.operationId)).size} affected callers</span><span className={preview.eligible ? "cv-good" : "cv-invalid"}>
         {preview.eligible ? "Eligible for review" : "Review blocked"}
       </span>
     </div>
