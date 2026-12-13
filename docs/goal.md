@@ -50,3 +50,10 @@ Every contract belongs to one component by stable ID. Clicking or keyboard-selec
 - [x] Demonstrate one manual change and the equivalent MCP change against the same starting version. Compare generated contracts and diagnostics.
 
 All checked milestones have independently executed evidence in [verification](verification.md). A separate interactive Codex session and the small conflict-replay form cleanup remain documented limitations, not claims of completed verification.
+
+## OpenAPI import follow-up
+
+- [x] Upload OpenAPI 3.0/3.1 YAML or JSON, extract owned operations and top-level fields through the shared web/MCP edit protocol, and preserve the original source.
+- [x] Reject malformed or unsupported imports atomically; verify field mappings and human publication in the browser.
+- [x] Test the supplied flight-booking contracts and flag the missing bookingId producer after calls are modeled.
+- [x] Remove the legacy sketch editor at the owner's request.
