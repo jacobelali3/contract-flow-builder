@@ -1,5 +1,7 @@
 # Contract Visualiser diagrams
 
+See the [design iterations](../design-iterations.md) for the three-stage design history. **Design 3 is the final architectural direction.**
+
 Open a PNG for a preview or edit the matching Mermaid source. Read down the main path. Side arrows show alternatives, checks or exceptions.
 
 ## Application architecture
