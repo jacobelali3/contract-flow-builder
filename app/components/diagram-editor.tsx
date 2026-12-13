@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import {
   createContext,
   useContext,
@@ -235,6 +237,8 @@ function Editor() {
   useEffect(() => {
     try {
       const savedGraph = localStorage.getItem(STORAGE_KEY);
+      // Hydrate the legacy sketch from browser storage after server rendering.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (savedGraph) setGraph(parseDiagram(JSON.parse(savedGraph)));
     } catch {
       setNotice(
@@ -256,6 +260,8 @@ function Editor() {
         );
       }
     }, 500);
+    // Synchronize the save indicator with the pending storage write.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSaved(false);
     return () => clearTimeout(timer);
   }, [graph, loaded]);
@@ -586,13 +592,13 @@ function Editor() {
   return (
     <div className="editor-app">
       <header className="app-header">
-        <a href="/" className="app-brand">
+        <Link href="/" className="app-brand">
           <span className="brand-mark">
             <Boxes size={22} />
           </span>
           system<span>sketch</span>
           <span className="beta">BETA</span>
-        </a>
+        </Link>
         <div className="header-divider" />
         <div className="document-title">
           <input
