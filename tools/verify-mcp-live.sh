@@ -22,7 +22,7 @@ export ACCEPTANCE_MCP_PROJECT_ID="$CONTRACT_VISUALISER_MCP_PROJECT_ID"
 export ACCEPTANCE_MCP_TOKEN="$CONTRACT_VISUALISER_MCP_TOKEN"
 export PLAYWRIGHT_BASE_URL="http://$CONTRACT_VISUALISER_MCP_HOST"
 export PLAYWRIGHT_EXTERNAL_SERVER=true
-export PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH="${PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH:-$HOME/.cache/ms-playwright/chromium-1161/chrome-linux/chrome}"
+export PLAYWRIGHT_HTML_OUTPUT_DIR="$workspace/playwright-report/mcp"
 
 node node_modules/next/dist/bin/next dev --webpack --hostname 127.0.0.1 --port "$port" > "$verification/next.log" 2>&1 &
 server_pid=$!
@@ -41,4 +41,4 @@ for attempt in $(seq 1 30); do
   fi
   sleep 1
 done
-npm run test:e2e -- tests/mcp-live.spec.ts --workers=1
+npm run test:e2e -- tests/mcp-live.spec.ts --workers=1 --output "$workspace/test-results/mcp"
