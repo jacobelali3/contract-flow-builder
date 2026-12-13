@@ -20,7 +20,7 @@ All agents use `gpt-6.2-sol`, high reasoning. Three agent slots require staged a
 ## Repository evidence and decisions
 
 - Starting commit: `ff77aae`; initial working tree clean. Existing Next.js App Router application uses React Flow, TypeScript, npm and Playwright. It is a browser-local general diagram editor with no server domain or persistence.
-- Preserve the existing diagram editor and its tests as a legacy sketch route; the contract workspace becomes the primary application.
+- The legacy diagram editor was initially preserved. The owner subsequently requested its removal; the contract workspace is now the only editor.
 - Support OpenAPI and Avro only. Contract ownership and explicit provider declarations remain authoritative; generated definitions cannot create unsupported provider capabilities.
 - Domain owner alone controls shared schemas and edit protocol. Layout is separate from semantic flows. Generation returns a shared Preview.
 - Use Node 24 built-in SQLite for local transactional storage, Zod for request validation, avsc for Avro parsing, and the MCP SDK for optional stateless HTTP.
@@ -60,3 +60,8 @@ Deadline: 06:46 UTC on 2026-12-13 (owner allowed 26 minutes at 06:20). Old agent
 ## Supported first-release boundaries
 
 OpenAPI comparison supports JSON definitions, basic request/response shapes and local references. YAML and complex schema compositions return explicit unknown findings. Avro definitions preserve exact text and validate through avsc; generated primitive fields are supported, while advanced writer/reader compatibility is explicitly unknown. Browser and live MCP verification passed; see the acceptance evidence above.
+
+## OpenAPI import follow-up
+
+- IMP01 — IN_PROGRESS, supervisor: import YAML/JSON through the shared edit protocol, extract owned operations and fields, preserve original definitions, and verify a browser mapping workflow.
+- UI03 — REVIEW, supervisor: remove the legacy sketch route, navigation, implementation, styles and tests at the owner's request.

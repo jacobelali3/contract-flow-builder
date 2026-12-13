@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import Link from "next/link";
 import { Activity, Boxes, Box, ChevronRight, GitBranch, History, PanelLeft, Plus, Settings2, Workflow, X } from "lucide-react";
 import { api, ApiError, request } from "@/lib/client/api";
 import { getComponentDetail, type Evidence, type ProjectSnapshot } from "@/lib/domain/model";
@@ -527,7 +526,6 @@ export default function ContractWorkspace() {
         </ul>
         {writable && <AddComponent key={workspace.projectId} apply={workspace.apply} disabled={!editable} onSelect={chooseComponent} />}
         {!draft && <p className="cv-muted">Create a draft to edit the architecture.</p>}
-        <Link href="/sketch" className="cv-sketch-link">Open System Sketch</Link>
       </aside>
       <div className={`cv-main cv-view-${view}`}>
         {(view === "architecture" || (view === "flow" && !operation)) &&

@@ -41,7 +41,7 @@ npm run build
 npm start
 ```
 
-The app is intended for one trusted local user and binds to loopback. Your projects persist in `.contract-visualiser/visualiser.sqlite`; restarting the app does not remove them. Set `CONTRACT_VISUALISER_DB_PATH` in `.env.local` before starting if you want another database location. The original diagram sketch editor remains at http://127.0.0.1:3000/sketch; its browser-local diagrams are separate from contract projects.
+The app is intended for one trusted local user and binds to loopback. Your projects persist in `.contract-visualiser/visualiser.sqlite`; restarting the app does not remove them. Set `CONTRACT_VISUALISER_DB_PATH` in `.env.local` before starting if you want another database location.
 
 ### Design and review a change
 
